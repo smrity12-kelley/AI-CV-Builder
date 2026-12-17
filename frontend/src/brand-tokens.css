@@ -1,0 +1,147 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   easyjob — brand tokens
+   ───────────────────────────────────────────────────────────────────────────
+   COPIED, NOT WRITTEN. Every declaration below is the verbatim :root block of
+   public/css/easyjob.css as published to easyjob.co.in, extracted by script so
+   no value was retyped. 63 custom properties.
+
+   Source      public/css/easyjob.css  (md5 4762a26f19279571331a26beb940902a)
+   Baseline    4631c5d — "main 4aba7c1 + C1-C.112 release candidate"
+   Extracted   16 December 2026
+
+   easyjob.css is loaded by all 19 production pages, which is why this set and
+   not the others is authoritative. See BRAND-GUIDELINES.md §6 for the two
+   older palettes still present in the codebase and why they are not this.
+
+   Drop this file in before your own CSS and use var(--ej-*) throughout.
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* surface */
+  --ej-bg: #f7fbff;
+  --ej-surface: #ffffff;
+  --ej-surface-2: #eef4fb;
+  --ej-surface-3: #e6eef8;
+
+  /* text */
+  --ej-text: #0f172a;
+  --ej-text-2: #334155;
+  --ej-muted: #64748b;
+
+  /* brand */
+  --ej-primary: #2563eb;
+  --ej-primary-2: #1d4ed8;
+  --ej-primary-soft: #e8f1ff;
+  --ej-primary-dark: #1e40af;
+
+  /* ── Brand ────────────────────────────────────────────────────────────────
+     NOT new colours. These are the values the "Start hiring free" button on
+     /employers has always computed to, lifted verbatim from style.css's own
+     :root (--primary / --primary-2) and from .btn--primary's two shadows.
+     Browser-measured on #openEmployerAuthBtnHero before this block existed:
+
+       background-image   linear-gradient(90deg, rgb(29,78,216), rgb(14,165,233))
+       color              rgb(255,255,255)
+       border             0px none
+       box-shadow         rgba(29,78,216,.18) 0px 10px 24px
+       box-shadow :hover  rgba(29,78,216,.22) 0px 14px 28px
+
+     style.css, employer-dashboard.css, company-profile.css and job-checker.css
+     each carried their own identical copy of that rule. This is the one
+     definition all of them, and the design system, now point at.
+
+     --ej-brand-from is the same blue as --ej-primary-2 below; it is named
+     separately because its job is "the gradient starts here", not "primary,
+     pressed". Nothing else in this file changes value. */
+  --ej-brand-from: #1d4ed8;
+  --ej-brand-to: #0ea5e9;
+  --ej-brand-grad: linear-gradient(90deg, var(--ej-brand-from), var(--ej-brand-to));
+  /* The 135deg variant is the lockup treatment company-profile.css already uses
+     for .avatar-btn — the same two stops, turned for a square. */
+  --ej-brand-grad-mark: linear-gradient(135deg, var(--ej-brand-from), var(--ej-brand-to));
+  --ej-brand-shadow: 0 10px 24px rgba(29, 78, 216, .18);
+  --ej-brand-shadow-hover: 0 14px 28px rgba(29, 78, 216, .22);
+
+  /* semantic */
+  --ej-success: #059669;
+  --ej-success-soft: #d1fae5;
+  --ej-warning: #d97706;
+  --ej-warning-soft: #fef3c7;
+  --ej-danger: #dc2626;
+  --ej-danger-soft: #fee2e2;
+  --ej-info: #0284c7;
+  --ej-info-soft: #e0f2fe;
+
+  /* borders */
+  --ej-line: #e2e8f0;
+  --ej-line-strong: #cbd5e1;
+
+  /* radius */
+  --ej-r-sm: 8px;
+  --ej-r-md: 12px;
+  --ej-r-lg: 18px;
+  --ej-r-pill: 999px;
+
+  /* elevation */
+  --ej-e-1: 0 1px 2px rgba(15, 23, 42, .06);
+  --ej-e-2: 0 8px 24px rgba(15, 23, 42, .08);
+  --ej-e-3: 0 16px 40px rgba(15, 23, 42, .10);
+
+  /* typography */
+  --ej-fs-xs: 12px;
+  --ej-fs-sm: 13px;
+  --ej-fs-base: 15px;
+  --ej-fs-md: 17px;
+  --ej-fs-lg: 20px;
+  --ej-fs-xl: 26px;
+  --ej-fs-2xl: 34px;
+  --ej-fs-3xl: 44px;
+
+  --ej-lh-tight: 1.25;
+  --ej-lh-base: 1.55;
+
+  --ej-fw-normal: 400;
+  --ej-fw-med: 550;
+  --ej-fw-bold: 700;
+
+  /* spacing */
+  --ej-s-1: 4px;
+  --ej-s-2: 8px;
+  --ej-s-3: 12px;
+  --ej-s-4: 16px;
+  --ej-s-5: 24px;
+  --ej-s-6: 32px;
+  --ej-s-7: 48px;
+  --ej-s-8: 64px;
+
+  /* widths */
+  --ej-max: 1160px;
+  --ej-max-narrow: 760px;
+  --ej-max-form: 620px;
+
+  /* Type. The homepage stack, verbatim, promoted to a token.
+     It was only ever declared in style.css, which jobs / job / profile /
+     apply do not load, so those four pages rendered in the user agent's
+     serif default. Measured, not assumed: computed font-family on body,
+     headings, nav, buttons, inputs, selects, textareas and labels was
+     "Times New Roman" on all four and this stack on the homepage. */
+  --ej-font: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* The shared header's own height, so the space it will occupy can be
+     reserved before chrome.js mounts it. Browser-measured on the mounted
+     header: 69px at >=900, 61px below. */
+  --ej-header-h: 69px;
+
+  /* The apply page's sticky stage bar, measured and published at runtime by
+     apply.js (it is one line at 1440 and wraps to two on a phone, so a fixed
+     number would be wrong at one width or the other). Declared here, with a
+     zero default, so that every page can use it in a scroll offset and nothing
+     moves on the pages that never show the bar. */
+  --ej-applybar-h: 0px;
+
+  /* focus */
+  --ej-ring: 0 0 0 3px rgba(37, 99, 235, .35);
+
+  /* Layering. Added in Phase 2 for the sticky shared header. */
+  --ej-z-header: 50;
+}

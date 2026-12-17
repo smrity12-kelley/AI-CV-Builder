@@ -1,0 +1,21 @@
+.field-invalid input,
+.field-invalid select,
+.field-invalid textarea {
+  border-color: var(--ej-danger) !important;
+}
+
+.field-error {
+  display: block;
+  margin-top: 2px;
+  color: var(--ej-danger);
+  font-size: var(--ej-fs-xs);
+  font-weight: var(--ej-fw-med);
+  line-height: 1.4;
+}
+
+.personal-links-help {
+  margin-top: var(--ej-s-2);
+  color: var(--ej-text-2);
+  font-size: var(--ej-fs-xs);
+  line-height: var(--ej-lh-base);
+}

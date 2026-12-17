@@ -1,0 +1,16 @@
+START HERE
+
+1. Install PostgreSQL and create a database named ai_cv_builder.
+2. Run backend/database/migrations/schema.sql and backend/database/migrations/004_creation_studio.sql inside that database.
+   (For existing databases, run 002_ats_analyses.sql, 003_career_suite.sql, and 004_creation_studio.sql in order.)
+3. Open backend folder, copy .env.example to .env, fill DATABASE_URL, JWT_SECRET and GEMINI_API_KEY.
+4. Run: npm install
+5. Run: npm run dev
+6. Open a second terminal, go to frontend, copy .env.example to .env.
+7. Run: npm install
+8. Run: npm run dev
+9. Open http://localhost:5173
+
+Full details are in README.md and docs/.
+
+Do not share your .env file or API keys.

@@ -1,0 +1,23 @@
+@media (max-width: 760px) {
+  .sidebar {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: var(--ej-s-2);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+  }
+  .sidebar .side-label { display: none; }
+  .sidebar > .side-link {
+    display: flex;
+    flex: 0 0 auto;
+    gap: 6px;
+    min-height: 36px;
+    padding: var(--ej-s-2) var(--ej-s-3);
+    font-size: var(--ej-fs-xs);
+    white-space: nowrap;
+  }
+  .sidebar > .side-link svg { flex: 0 0 auto; width: 15px; }
+  .sidebar .side-bottom { flex: 0 0 auto; gap: 6px; margin-left: auto; }
+  .sidebar .side-button { width: auto; min-height: 36px; }
+}
