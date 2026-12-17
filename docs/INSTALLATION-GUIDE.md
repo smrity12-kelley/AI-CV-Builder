@@ -8,7 +8,7 @@
 - Node.js 20+ (tested on Node.js v22.23.1)
 - npm
 - PostgreSQL 14+
-- A Google Gemini API key (required only for AI features)
+- A OpenAI (ChatGPT) API key (required only for AI features)
 
 ### Step 1: Database Setup
 1. Create PostgreSQL database `ai_cv_builder`.
@@ -18,7 +18,7 @@
 ```powershell
 cd backend
 Copy-Item .env.example .env
-# Edit backend/.env with your DATABASE_URL, a strong JWT_SECRET (>=32 chars), and GEMINI_API_KEY
+# Edit backend/.env with your DATABASE_URL, a strong JWT_SECRET (>=32 chars), and OPENAI_API_KEY
 npm install
 node database-check.mjs
 npm run dev
@@ -44,7 +44,7 @@ Use the included [render.yaml](../render.yaml) blueprint (`rootDir: backend`, `b
 2. Provide `DATABASE_URL` (PostgreSQL with TLS enabled; `db.js` automatically enforces `rejectUnauthorized: true`).
 3. Optionally set `DATABASE_CA_CERT` if your PostgreSQL host uses a private CA.
 4. Set `JWT_SECRET` (minimum 32 random characters; Render can auto-generate).
-5. Set `GEMINI_API_KEY` and `GEMINI_MODEL` (default `gemini-2.5-flash`).
+5. Set `OPENAI_API_KEY` and `OPENAI_MODEL` (default `gpt-5.4-mini`).
 6. Set `CLIENT_URL` to your exact deployed frontend origin (for example, `https://easyjob-cv.vercel.app`).
 
 ### Frontend (Vercel)

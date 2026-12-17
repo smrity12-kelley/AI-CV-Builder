@@ -20,9 +20,9 @@ Template: [backend/.env.example](../backend/.env.example)
 | `DATABASE_CA_CERT` | Optional | — | PEM-encoded root CA certificate for private/managed PostgreSQL TLS verification (supports literal `\n` escapes). |
 | `JWT_SECRET` | Yes | — | HMAC-SHA256 (`HS256`) signing secret for user session tokens. Must not be a placeholder value and must be at least 32 characters in production. |
 | `JWT_EXPIRES_IN` | No | `7d` | Token lifetime passed to `jsonwebtoken` (for example, `7d`, `12h`). |
-| `GEMINI_API_KEY` | For AI features | — | Google Gemini API key used exclusively on the backend (`backend/src/gemini.js`). Non-AI features (auth, CV CRUD, deterministic ATS scoring, PDF export, Creation Studio CRUD) work without it. |
-| `GEMINI_MODEL` | No | `gemini-2.5-flash` | Gemini model ID used for Writing Studio, uploaded-resume ATS structuring, Career Roadmap generation, and Interview Prep. |
-| `GEMINI_TIMEOUT_MS` | No | `25000` | Request timeout in milliseconds for outbound Gemini API calls before returning `504`. |
+| `OPENAI_API_KEY` | For AI features | — | OpenAI (ChatGPT) API key used exclusively on the backend (`backend/src/openai.js`). Non-AI features (auth, CV CRUD, deterministic ATS scoring, PDF export, Creation Studio CRUD) work without it. |
+| `OPENAI_MODEL` | No | `gpt-5.4-mini` | OpenAI model ID used for Writing Studio, uploaded-resume ATS structuring, Career Roadmap generation, and Interview Prep. |
+| `OPENAI_TIMEOUT_MS` | No | `25000` | Request timeout in milliseconds for outbound OpenAI API calls before returning `504`. |
 
 ---
 
@@ -34,4 +34,4 @@ Template: [frontend/.env.example](../frontend/.env.example)
 |---|---|---|---|
 | `VITE_API_URL` | Yes | `http://localhost:5000/api` | Base URL of the backend Express API (must end in `/api` and match the deployed backend origin). |
 
-> **Frontend Secret Policy:** Never place `GEMINI_API_KEY`, `JWT_SECRET`, or `DATABASE_URL` in `frontend/.env` or any `VITE_*` variable. All `VITE_*` variables are embedded into the public client bundle at build time.
+> **Frontend Secret Policy:** Never place `OPENAI_API_KEY`, `JWT_SECRET`, or `DATABASE_URL` in `frontend/.env` or any `VITE_*` variable. All `VITE_*` variables are embedded into the public client bundle at build time.

@@ -1,20 +1,24 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GoogleGenerativeAI } from '@google/generative-ai';
-import { generateAI } from '../src/ai.js';
+import { generateAI, hasThirdPersonVoice } from '../src/ai.js';
 
-const originalApiKey = process.env.GEMINI_API_KEY;
-const originalGetModel = GoogleGenerativeAI.prototype.getGenerativeModel;
+const originalApiKey = process.env.OPENAI_API_KEY;
+const originalFetch = globalThis.fetch;
 let generatedText = 'Clear, evidence-based candidate statement.';
-process.env.GEMINI_API_KEY = 'test-key';
-GoogleGenerativeAI.prototype.getGenerativeModel = function () {
-  return { generateContent: async () => ({ response: { text: () => generatedText } }) };
+let lastRequest = null;
+let fetchImpl = null;
+process.env.OPENAI_API_KEY = 'test-key';
+globalThis.fetch = async (url, init) => {
+  lastRequest = JSON.parse(init.body);
+  if (fetchImpl) return fetchImpl(url, init);
+  const content = typeof generatedText === 'function' ? generatedText() : generatedText;
+  return new Response(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { content } }] }), { status: 200 });
 };
 
 after(() => {
-  GoogleGenerativeAI.prototype.getGenerativeModel = originalGetModel;
-  if (originalApiKey === undefined) delete process.env.GEMINI_API_KEY;
-  else process.env.GEMINI_API_KEY = originalApiKey;
+  globalThis.fetch = originalFetch;
+  if (originalApiKey === undefined) delete process.env.OPENAI_API_KEY;
+  else process.env.OPENAI_API_KEY = originalApiKey;
 });
 
 function response() {
@@ -26,7 +30,7 @@ function response() {
   };
 }
 
-test('all Writing Studio actions call Gemini and return suggestions', async () => {
+test('all Writing Studio actions call OpenAI and return suggestions', async () => {
   const actions = ['summary', 'bullets', 'enhance', 'grammar', 'tone', 'actionVerbs', 'project', 'coverLetter', 'tailor', 'skills', 'improve'];
   for (const action of actions) {
     generatedText = action === 'skills'
@@ -102,26 +106,64 @@ test('unsupported expanded skills such as CI/CD are rejected', async () => {
   assert.match(res.body.message, /skill not found/i);
 });
 
-test('Gemini rate-limit and missing key errors map to appropriate HTTP statuses', async () => {
-  const prevGetModel = GoogleGenerativeAI.prototype.getGenerativeModel;
+test('OpenAI rate-limit and missing key errors map to appropriate HTTP statuses', async () => {
   try {
-    GoogleGenerativeAI.prototype.getGenerativeModel = function () {
-      return {
-        generateContent: async () => {
-          throw Object.assign(new Error('429 RESOURCE_EXHAUSTED'), { status: 429 });
-        }
-      };
-    };
+    fetchImpl = async () => new Response(JSON.stringify({ error: { message: 'Rate limit reached' } }), { status: 429 });
     const rateRes = response();
     await generateAI({ body: { action: 'grammar', text: 'Built a web application.' } }, rateRes);
     assert.equal(rateRes.statusCode, 429);
 
-    delete process.env.GEMINI_API_KEY;
+    delete process.env.OPENAI_API_KEY;
     const keyRes = response();
     await generateAI({ body: { action: 'grammar', text: 'Built a web application.' } }, keyRes);
     assert.equal(keyRes.statusCode, 503);
   } finally {
-    process.env.GEMINI_API_KEY = 'test-key';
-    GoogleGenerativeAI.prototype.getGenerativeModel = prevGetModel;
+    process.env.OPENAI_API_KEY = 'test-key';
+    fetchImpl = null;
   }
+});
+
+test('writing actions send the humanised system prompt', async () => {
+  generatedText = 'Frontend developer who builds product UI with React.';
+  const res = response();
+  await generateAI({ body: { action: 'summary', text: 'Used React to build product UI.' } }, res);
+  assert.equal(res.statusCode, 200);
+  const system = lastRequest.messages.find(m => m.role === 'system');
+  assert.ok(system, 'system message is sent');
+  assert.match(system.content, /as if the candidate wrote it/);
+  assert.match(system.content, /she, her/);
+  assert.match(lastRequest.messages.at(-1).content, /3 to 4 sentences/);
+});
+
+test('third-person drafts are regenerated once, then rejected', async () => {
+  const drafts = ['She is a frontend developer who uses React.', 'Frontend developer who builds product UI with React.'];
+  generatedText = () => drafts.shift();
+  const okRes = response();
+  await generateAI({ body: { action: 'summary', text: 'Used React to build product UI.' } }, okRes);
+  assert.equal(okRes.statusCode, 200);
+  assert.equal(okRes.body.text, 'Frontend developer who builds product UI with React.');
+  assert.match(lastRequest.messages.at(-1).content, /third person/);
+
+  generatedText = 'He builds product UI with React.';
+  const badRes = response();
+  await generateAI({ body: { action: 'summary', text: 'Used React to build product UI.' } }, badRes);
+  assert.equal(badRes.statusCode, 422);
+});
+
+test('third-person check ignores pronouns already in the source', () => {
+  assert.equal(hasThirdPersonVoice('Mentored a junior on his first release', 'Mentored a junior on his first release'), false);
+  assert.equal(hasThirdPersonVoice('Her work focused on React', 'Worked on React'), true);
+  assert.equal(hasThirdPersonVoice('Shepherded the release', 'Worked on releases'), false);
+});
+
+test('another form of a source word is not treated as a new skill', async () => {
+  generatedText = 'Experience testing employer and candidate flows and fixing bugs.';
+  const res = response();
+  await generateAI({ body: { action: 'enhance', text: 'Tested employer and candidate flows and fixed bugs.' } }, res);
+  assert.equal(res.statusCode, 200);
+
+  generatedText = 'Tested flows and deployed them with Docker.';
+  const bad = response();
+  await generateAI({ body: { action: 'enhance', text: 'Tested employer and candidate flows.' } }, bad);
+  assert.equal(bad.statusCode, 422);
 });

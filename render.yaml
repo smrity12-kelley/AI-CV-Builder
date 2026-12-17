@@ -15,9 +15,9 @@ services:
         value: "true"
       - key: JWT_SECRET
         generateValue: true
-      - key: GEMINI_API_KEY
+      - key: OPENAI_API_KEY
         sync: false
-      - key: GEMINI_MODEL
-        value: gemini-2.5-flash
+      - key: OPENAI_MODEL
+        value: gpt-5.4-mini
       - key: CLIENT_URL
         sync: false

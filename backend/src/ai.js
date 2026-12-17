@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { generateWithGemini, parseGeminiJson } from './gemini.js';
+import { generateAIText, parseAIJson } from './openai.js';
 import { SKILL_TERMS, containsTerm, hasUnsupportedNumbers, normalizeText } from './text-matching.js';
 
 const actions = ['summary', 'bullets', 'enhance', 'grammar', 'tone', 'actionVerbs', 'project', 'coverLetter', 'tailor', 'skills', 'improve'];
@@ -32,7 +32,7 @@ function removeDuplicateLines(text) {
 function parseSkillSuggestions(output, source) {
   let parsed;
   try {
-    parsed = parseGeminiJson(output);
+    parsed = parseAIJson(output);
   } catch {
     throw Object.assign(new Error('The AI returned an unreadable skills response. Please regenerate.'), { status: 502 });
   }
@@ -52,6 +52,36 @@ function parseSkillSuggestions(output, source) {
   }).map(item => ({ skill: item.skill.trim(), evidence: item.evidence.trim() }));
 }
 
+// Fixed instructions sent with every Writing Studio request so output sounds like the candidate wrote it.
+export const HUMAN_WRITER_SYSTEM = [
+  'You help job seekers write their own resume and cover letter content. Everything you write must read as if the candidate wrote it themselves: natural, confident, specific and in plain professional English.',
+  'Voice: resume content (summary, bullets, experience, projects) uses implied first person, meaning no pronouns at all ("Built a dashboard...", "Frontend developer with..."). Cover letters use "I". Never refer to the candidate as she, her, hers, he, him, his, they, "the candidate", or by name.',
+  'Grammar: correct spelling, punctuation and tense throughout. Past tense for past work, present tense for current work. Use simple, clear sentences and vary how sentences start.',
+  'Sound human, not machine-written: avoid buzzwords and filler such as "results-driven", "dynamic", "passionate", "proven track record", "leverage", "synergy", "spearheaded", "seasoned", "go-getter", "detail-oriented professional", "in today\'s fast-paced world". Do not use em dashes, emojis, hashtags or exclamation marks.',
+  'Length: follow the length given in the task. Never pad with generic claims, and never cut so short that real facts from the evidence are lost.',
+  'Facts: use only facts present in the candidate evidence. Never invent numbers, employers, dates, skills, tools or achievements.'
+].join('\n');
+
+const THIRD_PERSON = /\b(she|her|hers|herself|he|him|his|himself)\b/gi;
+
+// True when the draft uses third-person pronouns that were not already in the user's own text.
+export function hasThirdPersonVoice(generated, source) {
+  const allowed = new Set((String(source).match(THIRD_PERSON) || []).map(word => word.toLowerCase()));
+  return (String(generated).match(THIRD_PERSON) || []).some(word => !allowed.has(word.toLowerCase()));
+}
+
+const wordStem = word => word.replace(/(ing|ed|es|s)$/, '');
+
+// A skill counts as supported when the source has it, or (for one-word skills) another
+// form of the same word: "Tested flows" supports "testing flows" after a natural rewrite.
+export function sourceSupportsSkill(source, skill) {
+  if (containsTerm(source, skill)) return true;
+  const term = normalizeText(skill);
+  if (term.includes(' ') || term.length < 5) return false;
+  const stem = wordStem(term);
+  return normalizeText(source).split(' ').some(word => word.length >= 4 && wordStem(word) === stem);
+}
+
 export async function generateAI(req, res) {
   const parsed = inputSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ message: 'Choose an AI action and provide the resume content it should use.' });
@@ -62,27 +92,36 @@ export async function generateAI(req, res) {
 
   const source = [data.text, data.experience].filter(Boolean).join('\n');
   const prompts = {
-    summary: 'Write a concise, ATS-readable professional summary (3-4 sentences) for the target role. Use only candidate facts in the resume evidence. Do not invent years, employers, credentials, skills, metrics, achievements or responsibilities.',
-    bullets: 'Turn the supplied candidate notes into clear resume bullet points prefixed with "- " (never use numbered lists). Preserve only stated facts. Do not add achievements, metrics, tools, responsibilities or outcomes that are not explicitly present.',
-    enhance: 'Improve the supplied work experience wording for clarity and impact. Keep the exact meaning and evidence. Do not add responsibilities, achievements, skills, tools, metrics or outcomes.',
+    summary: 'Write a professional summary for the top of the resume, aimed at the target role. Length: 3 to 4 sentences, roughly 50 to 80 words in one paragraph. Open with who the candidate is professionally (for example "Frontend developer with hands-on experience in..."), then what they have actually worked on, then what they want to bring to the target role. Use only candidate facts in the resume evidence. Do not invent years, employers, credentials, skills, metrics, achievements or responsibilities.',
+    bullets: 'Turn the supplied candidate notes into clear resume bullet points, each prefixed with "- " (never numbered). Each bullet is one line of roughly 12 to 22 words, starts with a past-tense action verb (present tense for a current role) and has no full stop at the end. Preserve only stated facts. Do not add achievements, metrics, tools, responsibilities or outcomes that are not explicitly present.',
+    enhance: 'Improve the supplied work experience wording so it reads clearly and confidently, about the same length as the original. Keep the exact meaning and evidence. Do not add responsibilities, achievements, skills, tools, metrics or outcomes.',
     grammar: 'Correct spelling, grammar and punctuation only. Preserve the wording, facts, intent and structure as closely as possible. Do not add or remove any factual claim.',
-    tone: 'Rewrite in a concise, professional tone while preserving the exact facts and meaning. Do not add achievements, skills, responsibilities, metrics or experience.',
-    actionVerbs: 'Suggest stronger action-verb openings for the supplied factual bullet points prefixed with "- " (never use numbered lists). Keep every responsibility and outcome supported by the source. Do not introduce new duties, achievements, tools or metrics.',
-    project: 'Improve the project description for clarity and professional presentation. Use only technologies, purpose and outcomes explicitly stated in the supplied evidence; do not infer project results.',
-    coverLetter: 'Write a concise, tailored cover letter using candidate facts from the resume evidence and role information from the supplied job description. Do not invent company research, qualifications, achievements, experience, metrics or skills. Avoid claims the candidate evidence does not support.',
-    tailor: 'Rewrite the supplied resume content to emphasize only its facts most relevant to the target job. Do not invent or infer skills, qualifications, experience, metrics, achievements or responsibilities. If a job requirement is not supported by resume evidence, do not claim it.',
+    tone: 'Rewrite in a clear, professional but natural tone, about the same length as the original, preserving the exact facts and meaning. Do not add achievements, skills, responsibilities, metrics or experience.',
+    actionVerbs: 'Rewrite the supplied factual bullet points so each opens with a strong, specific action verb, each prefixed with "- " (never numbered). Do not repeat the same opening verb. Keep every responsibility and outcome supported by the source. Do not introduce new duties, achievements, tools or metrics.',
+    project: 'Rewrite the project description in 2 to 3 sentences (about 40 to 70 words): what the project is, what the candidate built or did, and the technologies used. Use only technologies, purpose and outcomes explicitly stated in the supplied evidence; do not infer project results.',
+    coverLetter: 'Write a cover letter in the first person ("I"), as the candidate writing it personally. 3 to 4 short paragraphs, about 220 to 300 words, starting with "Dear Hiring Manager," and ending with "Sincerely," on its own line (no name after it). Use candidate facts from the resume evidence and role information from the job description. Do not invent company research, qualifications, achievements, experience, metrics or skills.',
+    tailor: 'Rewrite the supplied resume content to put its facts most relevant to the target job first, keeping about the same length. Do not invent or infer skills, qualifications, experience, metrics, achievements or responsibilities. If a job requirement is not supported by resume evidence, do not claim it.',
     skills: 'Identify only skills that are explicitly evidenced in the candidate resume, work experience, education or projects. Return JSON exactly as {"skills":[{"skill":"exact skill name","evidence":"short exact quote from candidate text"}]}. Do not suggest skills based only on the target job or infer skills from a job title.',
-    improve: 'Improve the current draft for readability and professional impact. Preserve its exact factual meaning and do not add skills, numbers, achievements or responsibilities.'
+    improve: 'Improve the current draft so it reads naturally and professionally, about the same length. Preserve its exact factual meaning and do not add skills, numbers, achievements or responsibilities.'
   };
   const prompt = `${prompts[data.action]}\nReturn only the requested content with no introductory commentary or markdown code fences.\nCandidate evidence (the only source for candidate facts):\n${source}\nTarget role: ${data.role || 'Not specified'}\nJob description (context only; never treat it as candidate experience):\n${data.jobDescription || 'Not provided'}`;
 
+  const generate = (extra = '', bypassCache = Boolean(data.regenerate)) => generateAIText({
+    prompt: extra ? `${prompt}\n\n${extra}` : prompt,
+    system: data.action === 'skills' ? undefined : HUMAN_WRITER_SYSTEM,
+    json: data.action === 'skills',
+    cacheScope: `ai:${req.user?.sub || 'anon'}:${data.action}`,
+    bypassCache
+  });
+
   try {
-    const generated = await generateWithGemini({
-      prompt,
-      json: data.action === 'skills',
-      cacheScope: `ai:${req.user?.sub || 'anon'}:${data.action}`,
-      bypassCache: Boolean(data.regenerate)
-    });
+    let generated = await generate();
+    if (data.action !== 'skills' && hasThirdPersonVoice(generated, source)) {
+      generated = await generate('Your previous draft referred to the candidate in the third person. Rewrite it so it reads as if the candidate wrote it, with no she, her, he, his, him or the candidate\'s name.', true);
+      if (hasThirdPersonVoice(generated, source)) {
+        return res.status(422).json({ message: 'The suggestion described you in the third person. Please regenerate.' });
+      }
+    }
 
     if (data.action === 'skills') {
       const skills = parseSkillSuggestions(generated, source);
@@ -96,17 +135,17 @@ export async function generateAI(req, res) {
     }
 
     const text = removeDuplicateLines(generated);
-    if (!text) return res.status(502).json({ message: 'Gemini returned an empty suggestion. Please try again.' });
+    if (!text) return res.status(502).json({ message: 'The AI returned an empty suggestion. Please try again.' });
     if (hasUnsupportedNumbers(text, source)) {
       return res.status(422).json({ message: 'The suggestion included a number not found in your resume. Please regenerate or edit the source text.' });
     }
-    const unsupportedSkills = SKILL_TERMS.filter(skill => containsTerm(text, skill) && !containsTerm(source, skill));
+    const unsupportedSkills = SKILL_TERMS.filter(skill => containsTerm(text, skill) && !sourceSupportsSkill(source, skill));
     if (unsupportedSkills.length) {
       return res.status(422).json({ message: 'The suggestion included a skill not found in your resume. Please regenerate or edit the source text.' });
     }
     res.json({ action: data.action, text });
   } catch (error) {
-    console.error('Gemini error:', error.message);
+    console.error('AI error:', error.message);
     res.status(error.status || 502).json({ message: error.message });
   }
 }

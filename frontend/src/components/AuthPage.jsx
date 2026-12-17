@@ -73,7 +73,7 @@ export default function AuthPage({ mode = 'login', onDone }) {
         <BrandLockup variant="stacked" to="/" dark tagline="Apply smarter. Get shortlisted faster." />
       </div>
       <div className="auth-flow-message"><div className="studio-eyebrow auth-flow-brand-eyebrow"><Sparkles size={14}/> easyjob AI Resume Builder</div><h1>Build resumes<br/>ready for shortlisting.</h1><p>ATS-ready templates, evidence-based AI writing support, and role-fit analysis in one easyjob workspace.</p><div className="auth-flow-note"><LockKeyhole size={17}/><span><strong>Your work stays yours.</strong><small>Private CVs and drafts are protected by your account.</small></span></div></div>
-      <small className="auth-flow-footer">easyjob Technologies Private Limited · Apply smarter. Get shortlisted faster.</small>
+      <small className="auth-flow-footer">Easyjob Technologies Private Limited · Apply smarter. Get shortlisted faster.</small>
     </section>
     <section className="auth-flow-form-wrap"><form className="auth-flow-form" onSubmit={submit} noValidate>
       <div className="studio-eyebrow">{isRegister ? 'GET STARTED' : 'WELCOME BACK'}</div><h2>{isRegister ? 'Create your easyjob account' : 'Sign in to easyjob'}</h2><p>{isRegister ? 'Your AI Resume Builder workspace is ready when you are.' : 'Continue working on your resumes and applications.'}</p>

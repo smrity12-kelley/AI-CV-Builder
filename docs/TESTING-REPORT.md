@@ -10,7 +10,7 @@ Executed in `backend/` with `NODE_ENV=test`: **26 / 26 passed, 0 failed, 0 skipp
 
 | Test File | Tests | Coverage & Result |
 |---|---|---|
-| `test/ai.test.js` | 9 / 9 PASS | All 11 Writing Studio actions, duplicate line removal, unsupported number & percentage rejection, punctuation-aware skill matching, expanded skill rejection (`CI/CD`), rate-limit `429` and missing-key `503` mapping (mocked Gemini SDK). |
+| `test/ai.test.js` | 9 / 9 PASS | All 11 Writing Studio actions, duplicate line removal, unsupported number & percentage rejection, punctuation-aware skill matching, expanded skill rejection (`CI/CD`), rate-limit `429` and missing-key `503` mapping (mocked OpenAI SDK). |
 | `test/ats-scoring.test.js` | 5 / 5 PASS | Weighted evidence-based scoring, null-category exclusion, punctuation/boundary matching, metadata omission in `resumeContentToText`, slash-separated skills (`HTML/CSS`) and canonical aliases (`React.js`, `NodeJS`, `Postgres`). |
 | `test/auth-studio.test.js` | 3 / 3 PASS | Registration schema validation, Creation Studio project validation, `requireAuth` & `isUuid` rejection of missing/invalid/non-UUID tokens. |
 | `test/db.test.js` | 5 / 5 PASS | Local optional SSL, verified SSL opt-in, production TLS enforcement, `DATABASE_CA_CERT`, stripping `sslmode=no-verify`. |
@@ -39,7 +39,7 @@ Executed against live PostgreSQL `ai_cv_builder` (read-only; no migrations or wr
   - Malformed UUID params on 5 endpoints → `404`.
   - DB failure on `GET /api/resumes` → `500` clean JSON without stack trace.
   - Auth rate limiter on `/api/auth/login` → `429` after 30 requests.
-- **Mocked-DB + Mocked-Gemini Controller E2E Flows:**
+- **Mocked-DB + Mocked-OpenAI Controller E2E Flows:**
   - Auth (`register` 201, duplicate `409`, `login` 200, wrong password `401`, `me` 200) — **PASS**.
   - Resumes CRUD (`create` 201, `edit` 200, cross-user `get` 404, `duplicate` 201, `delete` 200) — **PASS**.
   - ATS (`analyze`, saved-CV `tailor`, `saveTailoredVersion`, uploaded-resume `tailor` with hallucinated skill stripped) — **PASS**.
@@ -71,6 +71,15 @@ Generated and parsed **28 PDFs** (`modern`, `executive`, `classic`, `minimal`, `
 
 ---
 
-## 6. Pending Verification (Not Yet Executed)
+## 6. Live End-to-End Smoke Test (17 December 2026)
 
-- Live end-to-end authenticated DB write smoke tests against PostgreSQL (`ai_cv_builder`) and live Gemini API network requests remain pending explicit database write approval.
+Executed against live PostgreSQL `ai_cv_builder` and the live OpenAI API (`gpt-5.4-mini`) on a local backend instance: **11 / 11 steps passed**.
+
+- Register with an uppercase email → `201`; same email in lowercase → `409` (case-insensitive uniqueness from `005_indexes.sql`).
+- Login → `200`; `/api/auth/me` → `200`.
+- Create CV → `201`; save CV with AI summary → `200`; reload → summary persisted.
+- AI summary (Writing Studio) → `200`, 57–78 words, no third-person pronouns (she/her/he/his).
+- ATS analysis of the saved CV → `200`; delete CV → `200`.
+- Test users were deleted from the database afterwards.
+
+Backend unit tests after the OpenAI migration: **30 / 30 passed**.

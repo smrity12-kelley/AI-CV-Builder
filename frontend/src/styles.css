@@ -65,6 +65,8 @@ textarea:focus-visible {
   text-transform: lowercase; /* the brand cannot be shouted, even by a parent */
   color: var(--ej-text);
 }
+/* brand name inside uppercase labels (eyebrows/overlines) must stay lowercase */
+.ej-brand-text { text-transform: lowercase; }
 .ej-brand__tagline {
   display: block;
   margin-top: var(--ej-s-1);

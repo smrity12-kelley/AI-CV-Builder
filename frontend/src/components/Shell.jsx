@@ -24,7 +24,7 @@ export default function Shell({ children, user, onLogout }) {
           <div><strong>{user?.name || 'Your account'}</strong><small>{user?.email}</small></div>
         </div>
         <button className="side-link side-button" onClick={onLogout}><LogOut size={17}/>Sign out</button>
-        <div className="side-legal">easyjob Technologies Private Limited</div>
+        <div className="side-legal">Easyjob Technologies Private Limited</div>
       </div>
     </aside>
     <main className="main-area">{children}</main>

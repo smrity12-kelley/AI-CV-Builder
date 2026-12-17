@@ -302,7 +302,7 @@ export default function AIWritingAssistant() {
   return <div className="ai-writer-page">
     <div className="ai-writer-heading">
       <Link to={resumeId ? `/editor/${encodeURIComponent(resumeId)}?tab=${encodeURIComponent(EDITOR_TABS.has(requestedReturnTab) ? requestedReturnTab : 'summary')}` : '/resumes'} className="back-btn"><ArrowLeft size={15}/> Back to CV</Link>
-      <div className="eyebrow">easyjob · AI WRITING STUDIO</div>
+      <div className="eyebrow"><span className="ej-brand-text">easyjob</span> · AI WRITING STUDIO</div>
       <h1>Write with evidence.</h1>
       <p className="muted">Generate, review and accept resume content without losing your original work.</p>
     </div>

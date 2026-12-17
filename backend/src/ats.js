@@ -5,7 +5,7 @@ import { PDFParse } from 'pdf-parse';
 import { z } from 'zod';
 import { pool } from './db.js';
 import { calculateAtsAnalysis, resumeContentToText } from './ats-scoring.js';
-import { generateWithGemini, parseGeminiJson } from './gemini.js';
+import { generateAIText, parseAIJson } from './openai.js';
 import { containsTerm, normalizeText } from './text-matching.js';
 import { isUuid } from './validation.js';
 
@@ -192,7 +192,7 @@ function groundedList(values, source, maxLength) {
 
 function sanitizeParsedResume(value, sourceText) {
   const parsed = cvSchema.safeParse(value);
-  if (!parsed.success) throw Object.assign(new Error('Gemini returned an invalid resume structure.'), { status: 502 });
+  if (!parsed.success) throw Object.assign(new Error('The AI returned an invalid resume structure.'), { status: 502 });
   const data = parsed.data;
   const personal = Object.fromEntries(Object.entries(data.personal || {}).map(([key, text]) => [key, groundedString(text, sourceText, 500)]));
   const experience = (data.experience || []).map(item => {
@@ -250,13 +250,13 @@ async function createTailoredContent(analysis, sourceContent, userId) {
   const prompt = `Convert the supplied extracted resume text into the requested JSON resume structure, selecting and ordering only facts relevant to the target role. Return only JSON. Every candidate name, title, company, school, date, skill, project, summary phrase and bullet must be copied verbatim from the source text; do not paraphrase, infer, complete, or add facts. If a field is not explicitly present, leave it empty or omit it. Never add a skill from the job description to the candidate resume unless that exact skill is also present in the source resume. Include personal fields (fullName, headline, email, phone, location, website, linkedin, github), summary, experience [{role,company,location,startDate,endDate,current,bullets}], education [{degree,school,location,startDate,endDate,details}], projects [{name,link,description}], skills, certifications, languages. Target role: ${analysis.jobTitle || 'Not specified'}. Job description is only for ordering/selecting existing evidence, never as a source of candidate facts.\nSOURCE RESUME:\n${sourceResumeText}`;
   let generated;
   try {
-    const output = await generateWithGemini({
+    const output = await generateAIText({
       prompt,
       json: true,
       cacheScope: `ats-tailor:${userId}:${analysis.id}`,
-      missingKeyMessage: 'Gemini is not configured. Add GEMINI_API_KEY to generate a structured version from an uploaded resume.'
+      missingKeyMessage: 'AI is not configured. Add OPENAI_API_KEY to generate a structured version from an uploaded resume.'
     });
-    generated = parseGeminiJson(output);
+    generated = parseAIJson(output);
   } catch (error) {
     console.error('ATS tailoring error:', error.message);
     if (error.status === 503 || error.status === 429 || error.status === 504) throw error;

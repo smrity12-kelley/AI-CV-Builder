@@ -1,6 +1,6 @@
 # easyjob — Standalone AI Resume Builder
 
-A full-stack standalone AI Resume Builder and Creation Studio branded for **easyjob** (`Apply smarter. Get shortlisted faster.`), built with React + Vite, Express, PostgreSQL, JWT authentication, Google Gemini AI assistance, 14 selectable CV templates, multi-page live preview, and client-side PDF export.
+A full-stack standalone AI Resume Builder and Creation Studio branded for **easyjob** (`Apply smarter. Get shortlisted faster.`), built with React + Vite, Express, PostgreSQL, JWT authentication, OpenAI (ChatGPT) AI assistance, 14 selectable CV templates, multi-page live preview, and client-side PDF export.
 
 Operated by **easyjob Technologies Private Limited**.
 
@@ -48,7 +48,7 @@ Operated by **easyjob Technologies Private Limited**.
 
 - **Authentication & Ownership:** Bcrypt-hashed accounts, HS256 JWT sessions, strict per-user ownership on every CV, ATS analysis, roadmap, interview session, and Creation Studio project.
 - **CV Editor & PDF Export:** 8-tab structured editor with strict contact/phone/URL/date validation, 14 templates, live A4 multi-page preview, and `jsPDF` multi-page export.
-- **Gemini AI Writing Studio:** 11 writing/tailoring actions with backend-only Gemini calls, timeouts, response caching, and strict evidence checks (rejects ungrounded numbers and skills).
+- **OpenAI AI Writing Studio:** 11 writing/tailoring actions with backend-only OpenAI calls, timeouts, response caching, and strict evidence checks (rejects ungrounded numbers and skills).
 - **ATS Analyzer & Tailored Versions:** PDF/DOCX in-memory text extraction, deterministic evidence-based scoring across keywords/title/experience/education, and non-destructive tailored CV versioning.
 - **Career Lab:** Job-specific skill-gap learning roadmaps with progress tracking, plus CV-grounded technical/HR/scenario interview prep and evaluation.
 - **Creation Studio:** 15 template categories across resumes, cover letters, presentations, social media, HR documents, certificates, and portfolios with PNG/JPEG/print export.

@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { z } from 'zod';
 import { pool } from './db.js';
 import { calculateAtsAnalysis, resumeContentToText } from './ats-scoring.js';
-import { generateWithGemini, parseGeminiJson } from './gemini.js';
+import { generateAIText, parseAIJson } from './openai.js';
 import { isUuid } from './validation.js';
 
 const gapSchema = z.object({
@@ -35,13 +35,13 @@ export async function analyzeCareerGap(req, res) {
       const prompt = `Create exactly one practical learning and project roadmap step for each of these missing job skills: ${JSON.stringify(missingSkills)}. Candidate evidence: ${resumeText.slice(0, 10000)}. Job description: ${parsed.data.jobDescription}. The roadmap must be educational recommendations, never imply the candidate already has these skills. Return JSON only: {"tasks":[{"skill":"exact skill from the supplied missing list","week":1,"title":"...","description":"...","practiceProject":"..."}]}. Use a realistic sequence of weeks across all skills. Do not invent course links, providers, credentials, or job requirements.`;
       let generated;
       try {
-        const output = await generateWithGemini({
+        const output = await generateAIText({
           prompt,
           json: true,
           cacheScope: `career:${req.user.sub}:${rows[0].id}`,
-          missingKeyMessage: 'Gemini is not configured. Add GEMINI_API_KEY to generate learning recommendations.'
+          missingKeyMessage: 'AI is not configured. Add OPENAI_API_KEY to generate learning recommendations.'
         });
-        generated = parseGeminiJson(output);
+        generated = parseAIJson(output);
       } catch (error) {
         console.error('Career roadmap generation error:', error.message);
         return res.status(error.status || 502).json({

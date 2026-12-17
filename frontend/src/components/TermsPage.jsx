@@ -10,7 +10,7 @@ export default function TermsPage() {
     <div style={{ marginBottom: 20 }}>
       <BrandLockup variant="stacked" to="/register" tagline="Apply smarter. Get shortlisted faster." />
     </div>
-    <span className="studio-eyebrow">easyjob · ACCOUNT TERMS</span>
+    <span className="studio-eyebrow"><span className="ej-brand-text">easyjob</span> · ACCOUNT TERMS</span>
     <h1>Terms and Conditions</h1>
     <p>By creating an account, you agree to use easyjob lawfully and provide accurate information in your CVs, applications, and other projects.</p>
     <h2>Your content and account</h2>
@@ -19,6 +19,6 @@ export default function TermsPage() {
     <p>AI suggestions may be incomplete or inaccurate. Review and verify generated text before using it. easyjob does not guarantee employment, interview selection, or any specific hiring outcome.</p>
     <h2>Fair use</h2>
     <p>Do not use the service to upload or share content you do not have permission to use, or to impersonate another person. Do not attempt to access another user's account or projects.</p>
-    <footer className="terms-legal-footer">easyjob Technologies Private Limited</footer>
+    <footer className="terms-legal-footer">Easyjob Technologies Private Limited</footer>
   </main>;
 }

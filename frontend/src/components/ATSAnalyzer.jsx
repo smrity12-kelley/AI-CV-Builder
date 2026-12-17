@@ -163,7 +163,7 @@ export default function ATSAnalyzer() {
   return <div className="ats-page">
     <div className="ats-heading">
       <div>
-        <div className="eyebrow">easyjob · FIND YOUR FIT</div>
+        <div className="eyebrow"><span className="ej-brand-text">easyjob</span> · FIND YOUR FIT</div>
         <h1>Find your fit.</h1>
         <p className="muted">Compare a resume with a role, see the evidence, and prepare a separate tailored draft.</p>
       </div>

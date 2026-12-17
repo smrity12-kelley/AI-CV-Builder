@@ -13,7 +13,7 @@ export default function CareerSuite() {
   const [active, setActive] = useState('roadmap');
   return <div className="career-suite">
     <header className="career-heading">
-      <div className="career-overline">easyjob · CAREER LAB</div>
+      <div className="career-overline"><span className="ej-brand-text">easyjob</span> · CAREER LAB</div>
       <h1>Plan your next career move.</h1>
       <p>Compare job-specific skill gaps and practice with a grounded interview coach.</p>
     </header>

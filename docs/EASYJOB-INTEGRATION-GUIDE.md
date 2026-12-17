@@ -39,7 +39,7 @@ All existing Express controllers isolate tenant data strictly by `user_id = req.
 |---|---|---|
 | **Resumes** | `GET /api/resumes`, `POST /api/resumes`, `GET /api/resumes/:id`, `PUT /api/resumes/:id`, `PATCH /api/resumes/:id`, `POST /api/resumes/:id/duplicate`, `DELETE /api/resumes/:id` | Strict `validateResumeContent()` on save (`PUT`). |
 | **ATS / Find Your Fit** | `POST /api/ats/extract`, `POST /api/ats/analyze`, `GET /api/ats/analyses`, `GET /api/ats/analyses/:id`, `POST /api/ats/analyses/:id/tailor`, `POST /api/ats/analyses/:id/versions` | Can accept easyjob `job_description` directly from a job posting. |
-| **AI Writing Studio** | `POST /api/ai/generate` | Stateless Gemini proxy with evidence/number/skill guardrails. |
+| **AI Writing Studio** | `POST /api/ai/generate` | Stateless OpenAI proxy with evidence/number/skill guardrails. |
 | **Career Lab** | `POST /api/career/gap`, `GET /api/career/roadmaps`, `PATCH /api/career/roadmaps/:id/tasks/:taskId`, `POST /api/interviews`, `GET /api/interviews`, `GET /api/interviews/:id`, `PUT /api/interviews/:id/answers`, `POST /api/interviews/:id/evaluate` | Private to candidate only. |
 | **Creation Studio** | `GET /api/templates/categories`, `GET /api/templates`, `GET /api/templates/:id`, `GET/POST/PUT/DELETE /api/projects` | Reusable catalog + candidate-owned projects. |
 
@@ -71,16 +71,16 @@ Standalone tables in `public`:
 ## 5. Required Environment Variables
 
 Configure exclusively via hosting provider secret managers (Render / Vercel / easyjob environment):
-- **Backend (`backend/.env`):** `PORT`, `NODE_ENV=production`, `CLIENT_URL` (exact easyjob origin), `DATABASE_URL` (Supabase/PostgreSQL pooler or direct TLS URI), `DATABASE_CA_CERT` (if private CA required), `JWT_SECRET` (or easyjob verification secret/JWKS URL upon integration), `JWT_EXPIRES_IN`, `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_TIMEOUT_MS`.
-- **Frontend (`frontend/.env`):** `VITE_API_URL` pointing to the backend API base URL. Never expose `GEMINI_API_KEY`, `JWT_SECRET`, or `DATABASE_URL` in frontend code or `VITE_*` variables.
+- **Backend (`backend/.env`):** `PORT`, `NODE_ENV=production`, `CLIENT_URL` (exact easyjob origin), `DATABASE_URL` (Supabase/PostgreSQL pooler or direct TLS URI), `DATABASE_CA_CERT` (if private CA required), `JWT_SECRET` (or easyjob verification secret/JWKS URL upon integration), `JWT_EXPIRES_IN`, `OPENAI_API_KEY`, `OPENAI_MODEL`, `OPENAI_TIMEOUT_MS`.
+- **Frontend (`frontend/.env`):** `VITE_API_URL` pointing to the backend API base URL. Never expose `OPENAI_API_KEY`, `JWT_SECRET`, or `DATABASE_URL` in frontend code or `VITE_*` variables.
 
 ---
 
-## 6. Backend-Only Gemini AI Access
+## 6. Backend-Only OpenAI AI Access
 
-- All Gemini calls run exclusively in `backend/src/gemini.js` (`generateWithGemini`) using `process.env.GEMINI_API_KEY` and `process.env.GEMINI_MODEL` (default `gemini-2.5-flash`).
+- All OpenAI calls run exclusively in `backend/src/openai.js` (`generateWithOpenAI`) using `process.env.OPENAI_API_KEY` and `process.env.OPENAI_MODEL` (default `gpt-5.4-mini`).
 - Shared protections already in place: 25s request timeout (`504`), rate-limit handling (`429`), safety-block handling (`422`), 60s response deduplication cache, Express `aiLimit` (`40` req / 15 min), and strict evidence/number/skill validation in `ai.js`, `ats.js`, and `interviews.js`.
-- **Policy:** Do not call Gemini directly from React or embed API keys in HTML, JS bundles, docs, or ZIP deliverables.
+- **Policy:** Do not call OpenAI directly from React or embed API keys in HTML, JS bundles, docs, or ZIP deliverables.
 
 ---
 

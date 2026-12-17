@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { z } from 'zod';
 import { pool } from './db.js';
 import { resumeContentToText } from './ats-scoring.js';
-import { generateWithGemini, parseGeminiJson } from './gemini.js';
+import { generateAIText, parseAIJson } from './openai.js';
 import { SKILL_TERMS, containsTerm, hasUnsupportedNumbers } from './text-matching.js';
 import { isUuid } from './validation.js';
 
@@ -50,13 +50,13 @@ export async function generateInterview(req, res) {
     const prompt = `Generate ${parsed.data.questionCount} interview questions across technical, HR/behavioral, and scenario types for this target role. Include a short sampleAnswer for each, grounded only in the candidate resume evidence. If the CV has no factual example for a question, return an empty sampleAnswer. Never invent candidate experience, skills, achievements, metrics, qualifications, company research, or outcomes. Return JSON only: {"questions":[{"type":"technical|hr|scenario","question":"...","sampleAnswer":"...","focusArea":"..."}]}. Candidate resume evidence:\n${resumeText.slice(0, 10000)}\nJob description (question context only):\n${parsed.data.jobDescription}`;
     let generated;
     try {
-      const output = await generateWithGemini({
+      const output = await generateAIText({
         prompt,
         json: true,
         cacheScope: `interview-gen:${req.user.sub}:${rows[0].id}`,
-        missingKeyMessage: 'Gemini is not configured. Add GEMINI_API_KEY to generate interview preparation.'
+        missingKeyMessage: 'AI is not configured. Add OPENAI_API_KEY to generate interview preparation.'
       });
-      generated = parseGeminiJson(output);
+      generated = parseAIJson(output);
     } catch (error) {
       if (error.status === 503 || error.status === 429 || error.status === 504) {
         return res.status(error.status).json({ message: error.message });
@@ -157,13 +157,13 @@ export async function evaluateInterview(req, res) {
     const prompt = `Evaluate these candidate interview answers using a consistent rubric: relevance, clarity, specific evidence, and structure. Return JSON only: {"overallScore":0,"summary":"...","strengths":["..."],"improvements":["..."],"answers":[{"questionId":"...","score":0,"feedback":"...","suggestedNextStep":"..."}]}. Include a feedback item for every supplied questionId. Do not invent candidate experience, metrics, or facts. Identify missing evidence as missing, not as a factual weakness. Job role: ${session.targetRole}\nJob description: ${session.jobDescription}\nCandidate resume evidence: ${resumeText.slice(0, 10000)}\nCandidate responses: ${JSON.stringify(transcript.map(item => ({ questionId: item.questionId, type: item.type, question: item.question, answer: item.candidateAnswer, focusArea: item.focusArea })))}`;
     let feedback;
     try {
-      const output = await generateWithGemini({
+      const output = await generateAIText({
         prompt,
         json: true,
         cacheScope: `interview-eval:${req.user.sub}:${session.id}`,
-        missingKeyMessage: 'Gemini is not configured. Add GEMINI_API_KEY to evaluate interview answers.'
+        missingKeyMessage: 'AI is not configured. Add OPENAI_API_KEY to evaluate interview answers.'
       });
-      feedback = feedbackSchema.parse(parseGeminiJson(output));
+      feedback = feedbackSchema.parse(parseAIJson(output));
     } catch (error) {
       if (error.status === 503 || error.status === 429 || error.status === 504) {
         return res.status(error.status).json({ message: error.message });

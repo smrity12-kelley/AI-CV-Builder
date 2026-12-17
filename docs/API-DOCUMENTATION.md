@@ -76,7 +76,7 @@ All routes enforce `user_id = req.user.sub`.
 | `POST /api/ats/analyze` | Score resume against job description | `{ resumeId, jobDescription }` XOR `{ resumeText, jobDescription }` (min 40 chars each) | `201 { analysis }` |
 | `GET /api/ats/analyses` | List recent 20 analyses | — | `200 { analyses }` |
 | `GET /api/ats/analyses/:id` | Get full saved analysis | UUID `:id` | `200 { analysis }` |
-| `POST /api/ats/analyses/:id/tailor` | Build grounded tailored draft | Uses deterministic ordering for saved CVs or Gemini + `sanitizeParsedResume` for uploaded text | `200 { tailoredContent }` |
+| `POST /api/ats/analyses/:id/tailor` | Build grounded tailored draft | Uses deterministic ordering for saved CVs or OpenAI + `sanitizeParsedResume` for uploaded text | `200 { tailoredContent }` |
 | `POST /api/ats/analyses/:id/versions` | Save tailored draft as new CV | `{ title: string (1..160) }`; requires prior `/tailor` (`409` otherwise) | `201 { resume }` |
 
 ---
@@ -84,7 +84,7 @@ All routes enforce `user_id = req.user.sub`.
 ## Career Lab (`/api/career` & `/api/interviews`)
 
 ### Career Roadmaps
-- `POST /api/career/gap` (`Bearer`, AI rate limit): `{ resumeId, jobDescription }` → Computes ATS gaps and uses Gemini to create 1 learning step per missing skill. Returns `201 { roadmap }`.
+- `POST /api/career/gap` (`Bearer`, AI rate limit): `{ resumeId, jobDescription }` → Computes ATS gaps and uses OpenAI to create 1 learning step per missing skill. Returns `201 { roadmap }`.
 - `GET /api/career/roadmaps` (`Bearer`): Returns recent 20 roadmaps (`200 { roadmaps }`).
 - `PATCH /api/career/roadmaps/:id/tasks/:taskId` (`Bearer`): `{ completed: boolean }` → Updates task completion timestamp (`200 { tasks }`).
 
@@ -93,7 +93,7 @@ All routes enforce `user_id = req.user.sub`.
 - `GET /api/interviews` (`Bearer`): Returns recent 20 sessions (`200 { sessions }`).
 - `GET /api/interviews/:id` (`Bearer`): Returns full session (`200 { session }`).
 - `PUT /api/interviews/:id/answers` (`Bearer`): `{ answers: [{ questionId, answer }] }` (`200 { answers, updatedAt }`).
-- `POST /api/interviews/:id/evaluate` (`Bearer`, AI rate limit): Evaluates answered questions via Gemini rubric (`200 { feedback }`).
+- `POST /api/interviews/:id/evaluate` (`Bearer`, AI rate limit): Evaluates answered questions via OpenAI rubric (`200 { feedback }`).
 
 ---
 
