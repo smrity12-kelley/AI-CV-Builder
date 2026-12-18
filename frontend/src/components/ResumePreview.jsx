@@ -1,4 +1,12 @@
 import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { dateRange, sortEducation } from '../resumeDates';
+import { parseBold } from '../richText';
+import { contactItems } from '../contactLinks';
+
+// Text with **bold** parts rendered as <strong>.
+function Rich({ text }) {
+  return parseBold(text).map((segment, index) => segment.bold ? <strong key={index}>{segment.text}</strong> : <React.Fragment key={index}>{segment.text}</React.Fragment>);
+}
 
 const line = value => value?.trim();
 
@@ -19,10 +27,11 @@ function splitLongText(value, limit = 800) {
 
 function createBlocks(cv) {
   const blocks = [];
-  function addBlock(key, heading, content) {
+  // `continued` blocks carry the rest of an entry (extra bullets, long text) and sit tight under it.
+  function addBlock(key, heading, content, continued = false) {
     blocks.push({
       key,
-      element: <section data-resume-block key={key}>
+      element: <section data-resume-block className={continued ? 'resume-continued' : undefined} key={key}>
         {heading && <h2>{heading}</h2>}
         {content}
       </section>
@@ -30,7 +39,7 @@ function createBlocks(cv) {
   }
   function addParagraphs(key, heading, text) {
     splitLongText(text).forEach((part, index) => {
-      addBlock(`${key}-${index}`, index === 0 ? heading : '', <p key={`${key}-text-${index}`}>{part}</p>);
+      addBlock(`${key}-${index}`, index === 0 ? heading : '', <p key={`${key}-text-${index}`}><Rich text={part}/></p>, index > 0);
     });
   }
 
@@ -40,26 +49,26 @@ function createBlocks(cv) {
   experience.forEach((item, index) => {
     const bullets = item.bullets?.filter(line) || [];
     const entry = <>
-      <div className="resume-entry-top"><strong>{item.role}</strong><span>{item.startDate}{item.startDate ? ' – ' : ''}{item.current ? 'Present' : item.endDate}</span></div>
+      <div className="resume-entry-top"><strong>{item.role}</strong><span>{dateRange(item, 'experience')}</span></div>
       <div className="resume-sub">{[item.company, item.location].filter(Boolean).join(' · ')}</div>
-      {bullets[0] && <ul><li>{bullets[0]}</li></ul>}
+      {bullets[0] && <ul><li><Rich text={bullets[0]}/></li></ul>}
     </>;
     addBlock(`experience-${index}`, index === 0 ? 'Experience' : '', <div className="resume-entry">{entry}</div>);
     bullets.slice(1).forEach((bullet, bulletIndex) => {
-      addBlock(`experience-${index}-bullet-${bulletIndex}`, '', <div className="resume-entry"><ul><li>{bullet}</li></ul></div>);
+      addBlock(`experience-${index}-bullet-${bulletIndex}`, '', <div className="resume-entry"><ul><li><Rich text={bullet}/></li></ul></div>, true);
     });
   });
 
-  const education = cv.education?.filter(item => item.degree || item.school) || [];
+  const education = sortEducation(cv.education?.filter(item => item.degree || item.school) || []);
   education.forEach((item, index) => {
     const details = item.details ? splitLongText(item.details) : [];
     addBlock(`education-${index}`, index === 0 ? 'Education' : '', <div className="resume-entry">
-      <div className="resume-entry-top"><strong>{item.degree}</strong><span>{item.startDate}{item.startDate ? ' – ' : ''}{item.endDate}</span></div>
+      <div className="resume-entry-top"><strong>{item.degree}</strong><span>{dateRange(item, 'education')}</span></div>
       <div className="resume-sub">{[item.school, item.location].filter(Boolean).join(' · ')}</div>
-      {details[0] && <p>{details[0]}</p>}
+      {details[0] && <p><Rich text={details[0]}/></p>}
     </div>);
     details.slice(1).forEach((part, detailIndex) => {
-      addBlock(`education-${index}-details-${detailIndex}`, '', <div className="resume-entry"><p>{part}</p></div>);
+      addBlock(`education-${index}-details-${detailIndex}`, '', <div className="resume-entry"><p><Rich text={part}/></p></div>, true);
     });
   });
 
@@ -69,10 +78,10 @@ function createBlocks(cv) {
     addBlock(`project-${index}`, index === 0 ? 'Projects' : '', <div className="resume-entry">
       <strong>{item.name}</strong>
       {item.link && <div className="resume-sub">{item.link}</div>}
-      {descriptions[0] && <p>{descriptions[0]}</p>}
+      {descriptions[0] && <p><Rich text={descriptions[0]}/></p>}
     </div>);
     descriptions.slice(1).forEach((part, descriptionIndex) => {
-      addBlock(`project-${index}-description-${descriptionIndex}`, '', <div className="resume-entry"><p>{part}</p></div>);
+      addBlock(`project-${index}-description-${descriptionIndex}`, '', <div className="resume-entry"><p><Rich text={part}/></p></div>, true);
     });
   });
 
@@ -81,7 +90,7 @@ function createBlocks(cv) {
 
   const certifications = cv.certifications?.map(line).filter(Boolean) || [];
   certifications.forEach((certification, index) => {
-    addBlock(`certification-${index}`, index === 0 ? 'Certifications' : '', <ul><li>{certification}</li></ul>);
+    addBlock(`certification-${index}`, index === 0 ? 'Certifications' : '', <ul><li>{certification}</li></ul>, index > 0);
   });
 
   const languages = cv.languages?.map(line).filter(Boolean) || [];
@@ -107,10 +116,16 @@ export default function ResumePreview({ cv, template = 'modern', accent = '#315d
     '--section-gap': spacing === 'compact' ? '9px' : spacing === 'relaxed' ? '20px' : '15px',
     '--page-padding': spacing === 'compact' ? '27px' : spacing === 'relaxed' ? '46px' : '38px'
   };
+  const contacts = contactItems(personal);
   const header = <header className="resume-head">
     <h1>{personal.fullName || 'Your Name'}</h1>
     <div className="resume-headline">{personal.headline || 'Your professional title'}</div>
-    <div className="resume-contact">{[personal.email, personal.phone, personal.location, personal.website, personal.linkedin, personal.github].filter(Boolean).join('  ·  ') || 'Email · Phone · Location · LinkedIn'}</div>
+    <div className="resume-contact">{contacts.length
+      ? contacts.map((item, index) => <React.Fragment key={`${item.text}-${index}`}>
+        {index > 0 && '  ·  '}
+        {item.href ? <a href={item.href} target={item.href.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer">{item.text}</a> : item.text}
+      </React.Fragment>)
+      : 'Email · Phone · Location · LinkedIn'}</div>
   </header>;
 
   useLayoutEffect(() => {

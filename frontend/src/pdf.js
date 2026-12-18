@@ -1,4 +1,8 @@
 import { jsPDF } from 'jspdf';
+import { dateRange, sortEducation } from './resumeDates';
+import { pdfFileName } from './fileName';
+import { contactItems, safeLink } from './contactLinks';
+import { parseBold } from './richText';
 
 const templateStyles = {
   executive: { headerAlign: 'center', headerRule: 'double' },
@@ -16,23 +20,7 @@ const templateStyles = {
   ats: { headerRule: 'thin', sectionRule: 'ats' }
 };
 
-function safeLink(value, kind) {
-  const text = String(value || '').trim();
-  if (!text) return null;
-  if (kind === 'email') return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text) ? `mailto:${text}` : null;
-  if (kind === 'phone') {
-    const phone = text.replace(/[^\d+]/g, '');
-    return /\d/.test(phone) ? `tel:${phone}` : null;
-  }
-  try {
-    const url = new URL(/^[a-z][a-z\d+.-]*:/i.test(text) ? text : `https://${text}`);
-    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : null;
-  } catch {
-    return null;
-  }
-}
-
-export function createCVDocument(cv, accent, design = {}, template = 'modern') {
+export function createCVDocument(cv, accent, design = {}, template = 'modern', fileName = '') {
   const style = templateStyles[template] || {};
   const doc = new jsPDF({ unit: 'pt', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
@@ -56,16 +44,7 @@ export function createCVDocument(cv, accent, design = {}, template = 'modern') {
     doc.setTextColor(color);
     const lines = doc.splitTextToSize(String(text || ''), Math.max(width, 60));
     for (const line of lines) {
-      if (yPositions[column] > pageHeight - margin) {
-        if (twoColumns && column === 0) {
-          column = 1;
-          yPositions[column] = Math.max(yPositions[column], 56);
-        } else {
-          doc.addPage();
-          column = 0;
-          yPositions = [56, 56];
-        }
-      }
+      breakIfNeeded();
       const x = (fullWidth || !twoColumns ? margin : margin + column * (columnWidth + gap)) + xOffset;
       const y = yPositions[column];
       doc.text(line, align === 'center' ? pageWidth / 2 : x, y, { align });
@@ -76,18 +55,104 @@ export function createCVDocument(cv, accent, design = {}, template = 'modern') {
     }
   }
 
-  function addContacts() {
-    const items = [
-      ['email', personal.email],
-      ['phone', personal.phone],
-      ['text', personal.location],
-      ['url', personal.linkedin],
-      ['url', personal.github],
-      ['url', personal.website]
-    ].filter(([, value]) => String(value || '').trim()).map(([kind, value]) => ({
-      text: String(value).trim(),
-      url: kind === 'text' ? null : safeLink(value, kind)
+  function breakIfNeeded() {
+    if (yPositions[column] <= pageHeight - margin) return;
+    if (twoColumns && column === 0) {
+      column = 1;
+      yPositions[column] = Math.max(yPositions[column], 56);
+    } else {
+      doc.addPage();
+      column = 0;
+      yPositions = [56, 56];
+    }
+  }
+
+  // Wrap text that may contain **bold** parts. Returns lines of words; each word is a list of
+  // { text, bold } runs that must stay together (e.g. "**React**.js").
+  function richLines(text, size, width) {
+    const measure = (value, bold) => { doc.setFont(font, bold ? 'bold' : 'normal'); doc.setFontSize(size); return doc.getTextWidth(value); };
+    const space = measure(' ', false);
+    const lines = [];
+    String(text || '').split(/\r?\n/).forEach(paragraph => {
+      const words = [];
+      let glue = false;
+      parseBold(paragraph).forEach(segment => {
+        segment.text.split(/(\s+)/).forEach(part => {
+          if (!part) return;
+          if (/^\s+$/.test(part)) { glue = false; return; }
+          const run = { text: part, bold: segment.bold, width: measure(part, segment.bold) };
+          if (glue && words.length) words[words.length - 1].push(run);
+          else words.push([run]);
+          glue = true;
+        });
+      });
+      let line = [];
+      let lineWidth = 0;
+      words.forEach(word => {
+        const wordWidth = word.reduce((sum, run) => sum + run.width, 0);
+        const needed = line.length ? lineWidth + space + wordWidth : wordWidth;
+        if (line.length && needed > width) { lines.push(line); line = [word]; lineWidth = wordWidth; }
+        else { line.push(word); lineWidth = needed; }
+      });
+      lines.push(line);
+    });
+    return { lines, space };
+  }
+
+  // Draws one wrapped line, merging neighbouring words of the same style into a single
+  // string so PDF text extraction (and ATS parsers) read normal sentences.
+  function drawRichLine(line, x, y, size) {
+    const runs = [];
+    line.forEach((word, wordIndex) => word.forEach((run, runIndex) => {
+      const text = wordIndex > 0 && runIndex === 0 ? ` ${run.text}` : run.text;
+      const last = runs[runs.length - 1];
+      if (last && last.bold === run.bold) last.text += text;
+      else runs.push({ text, bold: run.bold });
     }));
+    let cursor = x;
+    runs.forEach(run => {
+      doc.setFont(font, run.bold ? 'bold' : 'normal');
+      doc.setFontSize(size);
+      doc.text(run.text, cursor, y);
+      cursor += doc.getTextWidth(run.text);
+    });
+  }
+
+  // Body text with **bold** support; spacing matches add() (size + gap per line).
+  function addRich(text, size = 9, color = '#30303a', gapAfter = lineGap) {
+    if (!String(text || '').trim()) return;
+    const width = twoColumns ? columnWidth : pageWidth - margin * 2;
+    const { lines, space } = richLines(text, size, Math.max(width, 60));
+    doc.setTextColor(color);
+    lines.forEach(line => {
+      breakIfNeeded();
+      const x = twoColumns ? margin + column * (columnWidth + gap) : margin;
+      drawRichLine(line, x, yPositions[column], size, space);
+      yPositions[column] += size + gapAfter;
+    });
+  }
+
+  // Bullet with a hanging indent. Leading and spacing match the preview (9pt text, 13pt lines, 2pt apart).
+  function addBullet(text) {
+    if (!String(text || '').trim()) return;
+    const size = 9;
+    const leading = 13;
+    const indent = 13;
+    const width = (twoColumns ? columnWidth : pageWidth - margin * 2) - indent;
+    doc.setTextColor('#30303a');
+    const { lines, space } = richLines(String(text).trim(), size, Math.max(width, 60));
+    lines.forEach((line, index) => {
+      breakIfNeeded();
+      const x = twoColumns ? margin + column * (columnWidth + gap) : margin;
+      if (index === 0) { doc.setFont(font, 'normal'); doc.setFontSize(size); doc.text('\u2022', x + 3, yPositions[column]); }
+      drawRichLine(line, x + indent, yPositions[column], size, space);
+      yPositions[column] += leading;
+    });
+    yPositions[column] += 2;
+  }
+
+  function addContacts() {
+    const items = contactItems(personal).map(item => ({ text: item.text, url: item.href }));
     if (!items.length) return;
 
     doc.setFont(font, 'normal');
@@ -133,7 +198,8 @@ export function createCVDocument(cv, accent, design = {}, template = 'modern') {
           x += item.spacing;
         }
         doc.text(item.text, x, y);
-        if (item.url) doc.link(x, y - 8, item.width, 10, { url: item.url });
+        // Generous tap area (text is 8pt) so links are easy to hit on a phone.
+        if (item.url) doc.link(x - 1, y - 9, item.width + 2, 13, { url: item.url });
         x += item.width;
       }
       y += 13;
@@ -190,25 +256,25 @@ export function createCVDocument(cv, accent, design = {}, template = 'modern') {
 
   if (cv.summary) {
     section('Professional Summary');
-    add(cv.summary, 9, false, '#30303a', lineGap);
+    addRich(cv.summary, 9, '#30303a', lineGap);
   }
   if (cv.experience?.length) {
     section('Experience');
     cv.experience.forEach(item => {
       if (!item.role && !item.company) return;
       add(item.role, 10, true, '#252536', 3);
-      add([item.company, item.location, [item.startDate, item.current ? 'Present' : item.endDate].filter(Boolean).join(' – ')].filter(Boolean).join(' | '), 8, false, '#666677', 4);
-      item.bullets?.filter(Boolean).forEach(bullet => add(`- ${bullet}`, 9, false, '#30303a', lineGap));
+      add([item.company, item.location, dateRange(item, 'experience')].filter(Boolean).join(' | '), 8, false, '#666677', 5);
+      item.bullets?.filter(bullet => String(bullet).trim()).forEach(addBullet);
       yPositions[column] += 4;
     });
   }
   if (cv.education?.length) {
     section('Education');
-    cv.education.forEach(item => {
+    sortEducation(cv.education).forEach(item => {
       if (!item.degree && !item.school) return;
       add(item.degree, 10, true, '#252536', 3);
-      add([item.school, item.location, [item.startDate, item.endDate].filter(Boolean).join(' – ')].filter(Boolean).join(' | '), 8, false, '#666677', 4);
-      if (item.details) add(item.details, 9, false, '#30303a', lineGap);
+      add([item.school, item.location, dateRange(item, 'education')].filter(Boolean).join(' | '), 8, false, '#666677', 4);
+      if (item.details) addRich(item.details, 9, '#30303a', lineGap);
     });
   }
   if (cv.projects?.length) {
@@ -220,7 +286,7 @@ export function createCVDocument(cv, accent, design = {}, template = 'modern') {
         const url = safeLink(item.link, 'url');
         add(item.link, 8, false, accent, lineGap, false, 'left', 0, url);
       }
-      add(item.description, 9);
+      addRich(item.description, 9);
     });
   }
   if (cv.skills?.length) {
@@ -229,7 +295,7 @@ export function createCVDocument(cv, accent, design = {}, template = 'modern') {
   }
   if (cv.certifications?.length) {
     section('Certifications');
-    cv.certifications.forEach(item => add(`- ${item}`, 9));
+    cv.certifications.forEach(addBullet);
   }
   if (cv.languages?.length) {
     section('Languages');
@@ -237,14 +303,14 @@ export function createCVDocument(cv, accent, design = {}, template = 'modern') {
   }
   if (cv.importedResumeText) {
     section('Imported resume text');
-    add(cv.importedResumeText, 9);
+    addRich(cv.importedResumeText, 9);
   }
 
-  const filename = `${(personal.fullName || 'my').toLowerCase().replace(/[^a-z0-9]+/g, '-')}-cv.pdf`;
+  const filename = pdfFileName(fileName, personal.fullName);
   return { doc, filename };
 }
 
-export function downloadCV(cv, accent, design = {}, template = 'modern') {
-  const { doc, filename } = createCVDocument(cv, accent, design, template);
+export function downloadCV(cv, accent, design = {}, template = 'modern', fileName = '') {
+  const { doc, filename } = createCVDocument(cv, accent, design, template, fileName);
   doc.save(filename);
 }

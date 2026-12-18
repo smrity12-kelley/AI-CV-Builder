@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, Copy, Download, FileDown, LoaderCircle, Palette, Printer, Save, Trash2 } from 'lucide-react';
+import { AlignLeft, ArrowLeft, Copy, Download, FileDown, FolderPen, Heading, LoaderCircle, Palette, Printer, Save, Signature, Trash2 } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { api } from '../api';
 import CreationPreview from './CreationPreview';
@@ -28,6 +28,48 @@ function wrapText(context, text, maxWidth) {
     if (line) output.push(line);
   });
   return output;
+}
+
+// Form sections. Every template uses title/subtitle/body/footer; any other key goes under "More details".
+const FIELD_GROUPS = [
+  { id: 'headline', keys: ['title', 'subtitle'], icon: Heading, title: 'Headline', hint: 'The first thing people read. Keep it short and specific.' },
+  { id: 'content', keys: ['body'], icon: AlignLeft, title: 'Main content', hint: 'Short paragraphs or one point per line read best.' },
+  { id: 'closing', keys: ['footer'], icon: Signature, title: 'Closing details', hint: 'A name, date, link or next step to finish on.' }
+];
+const FIELD_HELP = {
+  title: { placeholder: label => `e.g. ${label}`, help: 'Aim for under 8 words.', soft: 60 },
+  subtitle: { placeholder: () => 'One supporting line', help: 'Adds context below the headline.', soft: 120 },
+  body: { placeholder: label => `Write the ${label.toLowerCase()}…`, help: 'Use line breaks to separate ideas.', soft: 900 },
+  footer: { placeholder: label => `e.g. ${label}`, help: 'Shown at the bottom of the design.', soft: 120 }
+};
+const ACCENT_SWATCHES = ['#2563eb', '#0ea5e9', '#059669', '#7c3aed', '#db2777', '#ea580c', '#0f172a'];
+const LAYOUTS = [['standard', 'Standard'], ['compact', 'Compact'], ['wide', 'Wide']];
+
+function StudioField({ field, value, onChange }) {
+  const help = FIELD_HELP[field.key] || { placeholder: label => `Enter ${label.toLowerCase()}`, help: '', soft: 0 };
+  const id = `studio-field-${field.key}`;
+  const length = String(value || '').length;
+  const over = help.soft && length > help.soft;
+  return <div className="studio-field">
+    <label htmlFor={id}>{field.label}</label>
+    {field.type === 'textarea'
+      ? <textarea id={id} maxLength="8000" rows={field.key === 'body' ? 9 : 4} value={value || ''} onChange={event => onChange(event.target.value)} placeholder={help.placeholder(field.label)} aria-describedby={`${id}-help`}/>
+      : <input id={id} maxLength="8000" value={value || ''} onChange={event => onChange(event.target.value)} placeholder={help.placeholder(field.label)} aria-describedby={`${id}-help`}/>}
+    <div className="studio-field-meta" id={`${id}-help`}>
+      <span>{help.help}</span>
+      {help.soft > 0 && <span className={over ? 'over' : ''}>{length}/{help.soft}{over ? ' · may not fit' : ''}</span>}
+    </div>
+  </div>;
+}
+
+function FormSection({ number, icon: Icon, title, hint, children }) {
+  return <section className="studio-form-section" aria-labelledby={`studio-section-${number}`}>
+    <header className="studio-form-section-head">
+      <span className="studio-form-step">{String(number).padStart(2, '0')}</span>
+      <div><h3 id={`studio-section-${number}`}><Icon size={15} aria-hidden="true"/>{title}</h3>{hint && <p>{hint}</p>}</div>
+    </header>
+    <div className="studio-form-section-body">{children}</div>
+  </section>;
 }
 
 function downloadImage(project, type) {
@@ -184,10 +226,36 @@ export default function StudioEditor() {
     {notice && <div className="alert success" role="status">{notice}</div>}
     <div className="creation-editor-layout">
       <section className="creation-editor-controls">
-        <div className="studio-editor-section-head"><div className="studio-design-icon"><Palette size={17}/></div><div><h2>Design your {project.categoryName?.toLowerCase()}</h2><p>Edit the text, then personalize the visual style.</p></div></div>
-        <label className="studio-field"><span>Project title</span><input maxLength="160" value={project.title} onChange={event => update('title', event.target.value)}/></label>
-        {(project.editorFields || []).map(field => <label className="studio-field" key={field.key}><span>{field.label}</span>{field.type === 'textarea' ? <textarea maxLength="8000" rows={field.key === 'body' ? 9 : 4} value={(project.content || {})[field.key] || ''} onChange={event => updateContent(field.key, event.target.value)} placeholder={`Write your ${field.label.toLowerCase()}…`}/> : <input maxLength="8000" value={(project.content || {})[field.key] || ''} onChange={event => updateContent(field.key, event.target.value)} placeholder={`Enter ${field.label.toLowerCase()}`}/>}</label>)}
-        <div className="studio-design-controls"><label className="studio-field"><span>Accent colour</span><div className="studio-color-input"><input type="color" value={project.accentColor} onChange={event => update('accentColor', event.target.value)}/><code>{project.accentColor}</code></div></label><label className="studio-field"><span>Font</span><select value={project.fontFamily} onChange={event => update('fontFamily', event.target.value)}>{['Arial', 'Georgia', 'Inter', 'Verdana'].map(font => <option key={font}>{font}</option>)}</select></label><label className="studio-field"><span>Layout</span><select value={project.layout} onChange={event => update('layout', event.target.value)}><option value="standard">Standard</option><option value="compact">Compact</option><option value="wide">Wide</option></select></label></div>
+        <div className="studio-editor-section-head"><div className="studio-design-icon"><Palette size={17}/></div><div><h2>Design your {project.categoryName?.toLowerCase()}</h2><p>Fill in each section. The preview updates as you type.</p></div></div>
+        {(() => {
+          const fields = project.editorFields || [];
+          const known = new Set(FIELD_GROUPS.flatMap(group => group.keys));
+          const groups = [...FIELD_GROUPS.map(group => ({ ...group, fields: group.keys.map(key => fields.find(field => field.key === key)).filter(Boolean) })),
+            { id: 'more', icon: AlignLeft, title: 'More details', hint: '', fields: fields.filter(field => !known.has(field.key)) }].filter(group => group.fields.length);
+          let step = 1;
+          return <>
+            <FormSection number={step++} icon={FolderPen} title="Project" hint="Only you see this name. It is used for your saved projects and downloads.">
+              <div className="studio-field"><label htmlFor="studio-project-title">Project name</label><input id="studio-project-title" maxLength="160" value={project.title} onChange={event => update('title', event.target.value)} placeholder="e.g. Spring hiring poster"/></div>
+            </FormSection>
+            {groups.map(group => <FormSection key={group.id} number={step++} icon={group.icon} title={group.title} hint={group.hint}>
+              {group.fields.map(field => <StudioField key={field.key} field={field} value={(project.content || {})[field.key]} onChange={value => updateContent(field.key, value)}/>)}
+            </FormSection>)}
+            <FormSection number={step++} icon={Palette} title="Style" hint="Colour, typeface and spacing for the whole design.">
+              <div className="studio-field"><span className="studio-field-label" id="studio-accent-label">Accent colour</span>
+                <div className="studio-swatches" role="group" aria-labelledby="studio-accent-label">
+                  {ACCENT_SWATCHES.map(color => <button type="button" key={color} className={String(project.accentColor).toLowerCase() === color ? 'chosen' : ''} style={{ background: color }} aria-label={`Accent ${color}`} aria-pressed={String(project.accentColor).toLowerCase() === color} onClick={() => update('accentColor', color)}/>)}
+                  <label className="studio-color-input" title="Custom colour"><input type="color" value={project.accentColor} onChange={event => update('accentColor', event.target.value)} aria-label="Custom accent colour"/><code>{project.accentColor}</code></label>
+                </div>
+              </div>
+              <div className="studio-field"><label htmlFor="studio-font">Font</label><select id="studio-font" value={project.fontFamily} onChange={event => update('fontFamily', event.target.value)}>{['Arial', 'Georgia', 'Inter', 'Verdana'].map(font => <option key={font} style={{ fontFamily: font }}>{font}</option>)}</select></div>
+              <div className="studio-field"><span className="studio-field-label" id="studio-layout-label">Layout</span>
+                <div className="studio-segmented" role="radiogroup" aria-labelledby="studio-layout-label">
+                  {LAYOUTS.map(([value, label]) => <button type="button" role="radio" key={value} aria-checked={project.layout === value} className={project.layout === value ? 'active' : ''} onClick={() => update('layout', value)}>{label}</button>)}
+                </div>
+              </div>
+            </FormSection>
+          </>;
+        })()}
         <div className="studio-export-panel"><h3>Export</h3><p>Keep a copy of this project in a format that works for you.</p>{isGraphic ? <div className="studio-export-buttons"><button className="studio-secondary-button" onClick={() => exportProject('png')}><Download size={14}/> PNG</button><button className="studio-secondary-button" onClick={() => exportProject('jpeg')}><Download size={14}/> JPEG</button><button className="studio-secondary-button" onClick={() => exportProject('pdf')}><FileDown size={14}/> Print / PDF</button></div> : <button className="studio-secondary-button" onClick={() => exportProject('pdf')}><Printer size={14}/> Print / Save as PDF</button>}</div>
       </section>
       <section className="creation-preview-stage"><div className="studio-preview-toolbar"><div><strong>Live preview</strong><small>Changes appear immediately</small></div><span className="studio-live-dot">LIVE</span></div><div className="creation-preview-frame"><CreationPreview template={project} content={project.content} accentColor={project.accentColor} fontFamily={project.fontFamily} layout={project.layout}/></div></section>

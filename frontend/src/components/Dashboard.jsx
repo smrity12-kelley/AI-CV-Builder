@@ -4,6 +4,7 @@ import { ArrowRight, Copy, FileText, LoaderCircle, Plus, Sparkles, Trash2 } from
 import { api } from '../api';
 import { blankCV, templates } from '../data';
 import Shell from './Shell';
+import { validateFileName } from '../fileName';
 
 export default function Dashboard({ user, onLogout }) {
   const [items, setItems] = useState([]);
@@ -57,8 +58,11 @@ export default function Dashboard({ user, onLogout }) {
   }
 
   async function rename(item) {
-    const title = prompt('Choose a name for this CV:', item.title);
-    if (title === null || !title.trim()) return;
+    const input = prompt('Choose a file name for this CV:', item.title);
+    if (input === null) return;
+    const title = input.trim().replace(/\.pdf$/i, '');
+    const problem = validateFileName(title);
+    if (problem) return setError(problem);
     setError('');
     try {
       const d = await api(`/resumes/${item.id}`, { method: 'PATCH', body: JSON.stringify({ title }) });
@@ -102,7 +106,7 @@ export default function Dashboard({ user, onLogout }) {
                 <span className="template-chip">{templates.find(t => t.id === item.template)?.name || item.template}</span>
               </div>
               <div className="resume-card-body">
-                <div><h3>{item.title}</h3><p>Edited {new Date(item.updatedAt).toLocaleDateString()}</p></div>
+                <div><h3 title={`${item.title}.pdf`}>{item.title}</h3><p>Edited {new Date(item.updatedAt).toLocaleDateString()}</p></div>
                 <div className="card-actions">
                   <button className="icon-btn" title="Duplicate CV" aria-label={`Duplicate ${item.title}`} onClick={() => duplicate(item)}><Copy size={15}/></button>
                   <button className="icon-btn" title="Rename CV" aria-label={`Rename ${item.title}`} onClick={() => rename(item)}><FileText size={15}/></button>

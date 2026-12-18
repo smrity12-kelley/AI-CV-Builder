@@ -1,6 +1,6 @@
 import { after, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { generateAI, hasThirdPersonVoice } from '../src/ai.js';
+import { generateAI, hasThirdPersonVoice, parseImproveOptions } from '../src/ai.js';
 
 const originalApiKey = process.env.OPENAI_API_KEY;
 const originalFetch = globalThis.fetch;
@@ -8,6 +8,7 @@ let generatedText = 'Clear, evidence-based candidate statement.';
 let lastRequest = null;
 let fetchImpl = null;
 process.env.OPENAI_API_KEY = 'test-key';
+process.env.NODE_ENV = 'test'; // disable the 60s response cache so tests do not share replies
 globalThis.fetch = async (url, init) => {
   lastRequest = JSON.parse(init.body);
   if (fetchImpl) return fetchImpl(url, init);
@@ -35,7 +36,9 @@ test('all Writing Studio actions call OpenAI and return suggestions', async () =
   for (const action of actions) {
     generatedText = action === 'skills'
       ? JSON.stringify({ skills: [{ skill: 'React', evidence: 'Used React to build product UI' }] })
-      : 'Clear, evidence-based candidate statement.';
+      : action === 'improve'
+        ? JSON.stringify({ options: [{ label: 'Concise', text: 'Built product UI with React.' }] })
+        : 'Clear, evidence-based candidate statement.';
     const res = response();
     await generateAI({
       body: {
@@ -166,4 +169,52 @@ test('another form of a source word is not treated as a new skill', async () => 
   const bad = response();
   await generateAI({ body: { action: 'enhance', text: 'Tested employer and candidate flows.' } }, bad);
   assert.equal(bad.statusCode, 422);
+});
+
+test('improve returns up to three distinct options using the stronger prompt', async () => {
+  generatedText = JSON.stringify({ options: [
+    { label: 'Impact-focused', text: '- Built a React dashboard so recruiters could track applicants in one place' },
+    { label: 'Concise', text: '- Built a React dashboard for tracking applicants' },
+    { label: 'Keyword-rich', text: '- Developed a React and Node.js applicant tracking dashboard' },
+    { label: 'Extra', text: '- Built a React dashboard for tracking applicants' }
+  ] });
+  const res = response();
+  await generateAI({ body: { action: 'improve', text: '- Worked on a React and Node.js dashboard for tracking applicants for recruiters', regenerate: true } }, res);
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.body.options.length, 3);
+  assert.deepEqual(res.body.options.map(o => o.label), ['Impact-focused', 'Concise', 'Keyword-rich']);
+  assert.equal(res.body.text, res.body.options[0].text);
+  assert.equal(lastRequest.response_format?.type, 'json_object');
+  const prompt = lastRequest.messages.at(-1).content;
+  assert.match(prompt, /3 distinct improved versions/);
+  assert.match(prompt, /Responsible for/);
+  assert.match(prompt, /Never invent numbers/);
+  assert.match(lastRequest.messages.find(m => m.role === 'system').content, /as if the candidate wrote it/);
+});
+
+test('improve drops options that invent numbers or skills and keeps the safe ones', async () => {
+  generatedText = JSON.stringify({ options: [
+    { label: 'Impact-focused', text: 'Cut page load time by 40% on the hiring portal.' },
+    { label: 'Concise', text: 'Improved page load time on the hiring portal.' },
+    { label: 'Keyword-rich', text: 'Improved hiring portal performance with Kubernetes.' }
+  ] });
+  const res = response();
+  await generateAI({ body: { action: 'improve', text: 'Made the hiring portal pages load faster.' } }, res);
+  assert.equal(res.statusCode, 200);
+  assert.deepEqual(res.body.options.map(o => o.label), ['Concise']);
+});
+
+test('improve retries once when every option is unsupported, then rejects', async () => {
+  let calls = 0;
+  generatedText = () => { calls += 1; return JSON.stringify({ options: [{ label: 'A', text: 'Raised signups by 25% in 3 months.' }] }); };
+  const res = response();
+  await generateAI({ body: { action: 'improve', text: 'Helped the team grow newsletter signups.' } }, res);
+  assert.equal(calls, 2);
+  assert.equal(res.statusCode, 422);
+  assert.match(res.body.message, /number not found/i);
+});
+
+test('improve falls back to a single option when the reply is not JSON', () => {
+  assert.deepEqual(parseImproveOptions('Built product UI with React.'), [{ label: 'Improved', text: 'Built product UI with React.' }]);
+  assert.deepEqual(parseImproveOptions(JSON.stringify({ options: ['One version', 'Another version'] })).map(o => o.label), ['Option 1', 'Option 2']);
 });

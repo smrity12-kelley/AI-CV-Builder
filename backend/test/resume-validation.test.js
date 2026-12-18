@@ -11,7 +11,7 @@ function validContent(overrides = {}) {
       phone: '+1 202 555 0123',
       country: 'US',
       city: 'Washington',
-      linkedin: '',
+      linkedin: 'https://linkedin.com/in/example',
       github: '',
       website: 'https://example.com'
     },
@@ -75,4 +75,10 @@ test('resume validation rejects empty and duplicate skills and an invalid phone 
   }));
   assert.ok(errors.some(item => item.path === 'personal.phone'));
   assert.ok(errors.some(item => item.path === 'skills'));
+});
+
+test('resume validation requires a LinkedIn profile URL', () => {
+  const missing = validateResumeContent({ ...validContent(), personal: { ...validContent().personal, linkedin: '  ' } });
+  assert.deepEqual(missing.filter(item => item.path === 'personal.linkedin').map(item => item.message), ['Enter your LinkedIn profile URL.']);
+  assert.equal(validateResumeContent(validContent()).length, 0);
 });
