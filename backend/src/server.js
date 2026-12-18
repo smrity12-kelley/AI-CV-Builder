@@ -2,7 +2,7 @@ import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import { pool } from './db.js';
 import { register, login, me, requireAuth } from './auth.js';
 import { listResumes, getResume, saveResume, deleteResume, renameResume, duplicateResume } from './resumes.js';

@@ -1,0 +1,200 @@
+/* Template card artwork: one scene per format, scaled with container units. */
+.studio-template-artwork { container-type: size; overflow: hidden; font-family: var(--ej-font); text-align: left; }
+.ta-scene { position: relative; display: grid; place-items: center; width: 100%; height: 100%; overflow: hidden; }
+.ta-scene * { box-sizing: border-box; }
+.ta-serif, .ta-letter-greet, .ta-letter-sign, .ta-editorial-post strong, .ta-cert em, .ta-cert b { font-family: Georgia, "Times New Roman", serif; }
+
+/* shared pieces */
+.ta-lines { display: grid; gap: 2.6cqh; width: 100%; }
+.ta-lines i { display: block; height: 1.7cqh; border-radius: 99px; background: currentColor; opacity: .16; }
+.ta-lines i:nth-child(3n+2) { width: 86%; }
+.ta-lines i:nth-child(3n) { width: 64%; }
+.ta-page { position: relative; border-radius: 1.5cqh; background: #fff; box-shadow: 0 2cqh 6cqh rgba(15, 23, 42, .16); }
+.ta-post { position: relative; overflow: hidden; border-radius: 2.5cqh; box-shadow: 0 3cqh 8cqh rgba(0, 0, 0, .28); }
+.ta-kicker { display: block; font-size: 4cqh; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.ta-cv-h { display: block; width: 36%; height: 2.2cqh; margin: 4cqh 0 2.4cqh; border-radius: 99px; background: var(--a, #2563eb); opacity: .85; }
+.ta-tags { display: flex; flex-wrap: wrap; gap: 2cqh; }
+.ta-tags span { padding: 1.4cqh 3.4cqh; border-radius: 99px; font-size: 4.2cqh; font-weight: 700; }
+
+/* ── Resume: tilted A4 page with a second page behind ── */
+.ta-resume { color: #0f172a; background: radial-gradient(circle at 20% 15%, color-mix(in srgb, var(--a) 22%, #fff), transparent 55%), linear-gradient(140deg, color-mix(in srgb, var(--a) 12%, #f8fafc), color-mix(in srgb, var(--a) 30%, #e2e8f0)); }
+.ta-resume .ta-page { position: absolute; top: 9cqh; height: 104cqh; aspect-ratio: .707; }
+.ta-page--behind { transform: translateX(14cqh) rotate(7deg); opacity: .65; }
+.ta-cv { display: flex; overflow: hidden; transform: rotate(-3deg); }
+.ta-cv-main { flex: 1; padding: 6cqh 6cqh 0; }
+.ta-cv-head b { display: block; font-size: 6cqh; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; }
+.ta-cv-head small { display: block; margin-top: 1cqh; color: var(--a); font-size: 3.8cqh; font-weight: 700; }
+.ta-chips { display: flex; gap: 1.6cqh; }
+.ta-chips i { width: 12cqh; height: 4cqh; border-radius: 99px; background: color-mix(in srgb, var(--a) 16%, #fff); border: .4cqh solid color-mix(in srgb, var(--a) 35%, #fff); }
+.ta-resume--band .ta-cv-head { margin: -6cqh -6cqh 2cqh; padding: 6cqh; color: #fff; background: var(--a); }
+.ta-resume--band .ta-cv-head small { color: rgba(255, 255, 255, .8); }
+.ta-resume--centered .ta-cv-head { padding-bottom: 3cqh; border-bottom: .5cqh solid var(--a); text-align: center; }
+.ta-resume--centered .ta-cv-h { opacity: .55; }
+.ta-cv-side { display: grid; align-content: start; gap: 4cqh; width: 34%; padding: 6cqh 4cqh; color: #fff; background: var(--a); }
+.ta-avatar { width: 13cqh; height: 13cqh; border-radius: 50%; background: linear-gradient(135deg, rgba(255, 255, 255, .85), rgba(255, 255, 255, .35)); }
+.ta-cv-side .ta-lines i { opacity: .4; }
+.ta-mini-bars { display: flex; align-items: end; gap: 1.2cqh; height: 10cqh; }
+.ta-mini-bars i { flex: 1; border-radius: .8cqh .8cqh 0 0; background: #7dd3fc; }
+.ta-mini-bars i:nth-child(1) { height: 45%; } .ta-mini-bars i:nth-child(2) { height: 80%; } .ta-mini-bars i:nth-child(3) { height: 60%; } .ta-mini-bars i:nth-child(4) { height: 100%; }
+.ta-code { font: 700 5cqh/1 ui-monospace, Consolas, monospace; color: #5eead4; }
+.ta-resume--creative .ta-cv-head { position: relative; }
+.ta-blob { position: absolute; top: -10cqh; right: -12cqh; width: 26cqh; height: 26cqh; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #fdba74, var(--a)); opacity: .9; }
+
+/* ── Cover letter: deliberately minimal ── */
+.ta-letter { color: #1f2937; background: #f4f1ea; }
+.ta-letter-page { width: 62%; height: 110%; margin-top: 16cqh; padding: 7cqh 8cqh; border-radius: 1cqh; box-shadow: 0 1cqh 4cqh rgba(31, 41, 55, .10); }
+.ta-letter-head { display: flex; align-items: center; gap: 5cqh; padding-bottom: 3cqh; border-bottom: .4cqh solid #e5e1d8; }
+.ta-letter-head b { flex: none; font-size: 4.6cqh; font-weight: 700; letter-spacing: .02em; }
+.ta-letter-date { width: 30%; margin: 4cqh 0; }
+.ta-letter-greet, .ta-letter-sign { margin: 0 0 3cqh; font-size: 4.4cqh; }
+.ta-letter-page .ta-lines { margin-bottom: 4cqh; }
+.ta-letter-page .ta-lines i { opacity: .12; }
+.ta-signature { width: 30%; fill: none; stroke: #1e3a8a; stroke-width: 1.6; stroke-linecap: round; }
+
+/* ── Editorial social post (4:5) ── */
+.ta-editorial { background: linear-gradient(160deg, #f3e7d9, #e9d5c0); }
+.ta-editorial-post { width: 64cqh; height: 82cqh; padding: 5cqh; color: #2b1d16; background: #fffaf3; }
+.ta-editorial-post .ta-kicker { color: #b45309; font-size: 3.4cqh; }
+.ta-editorial-post strong { display: block; margin: 2cqh 0 3cqh; font-size: 9cqh; font-weight: 400; line-height: .95; letter-spacing: -.02em; }
+.ta-editorial-post em { color: #b45309; }
+.ta-editorial-image { position: relative; height: 26cqh; margin-bottom: 3cqh; overflow: hidden; border-radius: 1.5cqh; background: linear-gradient(180deg, #fb923c, #be123c 70%, #4c0519); }
+.ta-sun { position: absolute; left: 50%; bottom: -8cqh; width: 22cqh; height: 22cqh; border-radius: 50%; background: #fde68a; transform: translateX(-50%); box-shadow: 0 0 6cqh #fde68a; }
+
+/* ── Instagram square post ── */
+.ta-instagram { background: radial-gradient(circle at 15% 20%, #7c3aed 0, transparent 45%), radial-gradient(circle at 85% 85%, #f97316 0, transparent 45%), #18181b; }
+.ta-ig-post { width: 62cqh; padding: 3cqh; color: #18181b; background: #fff; }
+.ta-ig-top { display: flex; align-items: center; gap: 2.5cqh; margin-bottom: 3cqh; }
+.ta-ig-top .ta-lines { width: 40%; }
+.ta-ig-avatar { flex: none; width: 7cqh; height: 7cqh; border-radius: 50%; background: conic-gradient(#f59e0b, #ec4899, #8b5cf6, #f59e0b); box-shadow: inset 0 0 0 1cqh #fff; }
+/* Photo: Ali Pazani on Unsplash (unsplash.com/photos/GwglcplmXDs), Unsplash License: free commercial use, no attribution required. */
+.ta-ig-image { position: relative; display: flex; align-items: end; aspect-ratio: 1; overflow: hidden; padding: 4cqh; border-radius: 1.5cqh; background: url("/templates/instagram-portrait.jpg") center 30% / cover, #1f2937; }
+.ta-ig-image::after { position: absolute; inset: 45% 0 0; background: linear-gradient(180deg, transparent, rgba(0, 0, 0, .65)); content: ""; }
+.ta-ig-image strong { position: relative; z-index: 1; color: #fff; font-size: 6.5cqh; font-weight: 900; letter-spacing: .04em; }
+.ta-ig-actions { display: flex; gap: 3cqh; margin-top: 3cqh; }
+.ta-ig-actions svg { width: 6cqh; height: 6cqh; stroke-width: 2.2; }
+.ta-ig-actions .ta-ig-save { margin-left: auto; }
+
+/* ── LinkedIn banner ── */
+.ta-linkedin { background: linear-gradient(160deg, #e0ecff, #c7dbf7); }
+.ta-li-card { width: 86%; overflow: hidden; border-radius: 2.5cqh; background: #fff; box-shadow: 0 3cqh 8cqh rgba(15, 23, 42, .16); }
+.ta-li-banner { position: relative; height: 34cqh; padding: 6cqh 7cqh; overflow: hidden; color: #fff; background: linear-gradient(110deg, #1d4ed8, #0ea5e9); }
+.ta-li-banner strong { position: relative; z-index: 1; display: block; font-size: 7cqh; font-weight: 800; line-height: 1.05; letter-spacing: -.02em; }
+.ta-li-banner span { position: absolute; border-radius: 50%; border: 3cqh solid rgba(255, 255, 255, .18); }
+.ta-li-banner span:nth-of-type(1) { right: -6cqh; top: -14cqh; width: 44cqh; height: 44cqh; }
+.ta-li-banner span:nth-of-type(2) { right: 30cqh; bottom: -18cqh; width: 28cqh; height: 28cqh; border-color: rgba(255, 255, 255, .12); }
+.ta-li-body { display: flex; gap: 4cqh; padding: 0 6cqh 6cqh; color: #0f172a; }
+.ta-li-avatar { position: relative; z-index: 1; flex: none; width: 20cqh; height: 20cqh; margin-top: -10cqh; border: 1.4cqh solid #fff; border-radius: 50%; background: linear-gradient(135deg, #fbbf24, #f97316); }
+.ta-li-body > div { flex: 1; padding-top: 3cqh; }
+.ta-li-body b { display: block; margin-bottom: 2.5cqh; font-size: 5cqh; }
+
+/* ── YouTube thumbnail (16:9, high contrast) ── */
+.ta-youtube { background: #0a0a0a; }
+.ta-yt-frame { position: relative; width: min(90cqw, 138.7cqh); aspect-ratio: 16 / 9; container-type: inline-size; overflow: hidden; border-radius: 2.5cqh; background: #facc15; box-shadow: 0 3cqh 9cqh rgba(250, 204, 21, .18); }
+.ta-yt-frame strong { position: absolute; left: 4.33cqi; top: 5.77cqi; z-index: 1; color: #0a0a0a; font-size: 10.81cqi; font-weight: 900; line-height: .88; letter-spacing: -.04em; }
+.ta-yt-shape { position: absolute; right: -5.77cqi; bottom: -11.54cqi; width: 44.7cqi; height: 44.7cqi; border-radius: 50%; background: #0a0a0a; }
+.ta-yt-play { position: absolute; right: 11.54cqi; top: 50%; z-index: 1; display: grid; place-items: center; width: 15.86cqi; height: 10.81cqi; border-radius: 2.88cqi; color: #fff; background: #dc2626; transform: translateY(-50%); }
+.ta-yt-play svg { width: 5.77cqi; height: 5.77cqi; fill: #fff; }
+.ta-yt-time { position: absolute; right: 2.16cqi; bottom: 2.88cqi; z-index: 1; padding: 0.43cqi 1.15cqi; border-radius: 0.72cqi; color: #fff; background: rgba(0, 0, 0, .8); font-size: 2.6cqi; font-weight: 700; }
+.ta-yt-progress { position: absolute; left: 0; bottom: 0; width: 38%; height: 1.01cqi; background: #dc2626; }
+
+/* ── Marketing poster ── */
+.ta-poster { background: radial-gradient(circle at 80% 10%, #14532d, transparent 60%), #052e16; }
+.ta-poster-sheet { width: 64cqh; height: 86cqh; padding: 6cqh; color: #052e16; background: #bef264; }
+.ta-poster-sheet strong { display: block; margin: 4cqh 0 6cqh; font-size: 12.5cqh; font-weight: 900; line-height: .85; letter-spacing: -.05em; }
+.ta-poster-badge { position: absolute; right: 5cqh; bottom: 6cqh; display: grid; place-items: center; width: 18cqh; height: 18cqh; border-radius: 50%; color: #fff; background: #ea580c; font-size: 4.6cqh; font-weight: 900; transform: rotate(14deg); }
+.ta-poster-sheet .ta-lines { width: 70%; }
+.ta-poster-sheet .ta-lines i { opacity: .35; }
+
+/* ── Presentation slide (16:9) ── */
+.ta-slide { background: linear-gradient(135deg, #312e81, #1e1b4b 55%, #0f172a); }
+.ta-slide-frame { position: relative; display: grid; grid-template-columns: 1.1fr .9fr; align-items: center; gap: 5cqh; width: min(90cqw, 142.2cqh); aspect-ratio: 16 / 9; container-type: inline-size; padding: 7cqh; border: .4cqh solid rgba(255, 255, 255, .12); border-radius: 2.5cqh; color: #fff; background: linear-gradient(150deg, #0f172a, #1e293b); box-shadow: 0 3cqh 9cqh rgba(0, 0, 0, .4); }
+.ta-slide-frame .ta-kicker { color: #a5b4fc; font-size: 2.39cqi; }
+.ta-slide-frame strong { display: block; margin: 1.41cqi 0 2.81cqi; font-size: 6.33cqi; font-weight: 800; line-height: 1; letter-spacing: -.03em; }
+.ta-slide-frame .ta-lines i { opacity: .25; }
+.ta-slide-bars { display: flex; align-items: end; gap: 1.41cqi; height: 30.94cqi; }
+.ta-slide-bars i { flex: 1; border-radius: 0.84cqi 0.84cqi 0 0; background: linear-gradient(180deg, #818cf8, #4f46e5); }
+.ta-slide-bars i:nth-child(1) { height: 35%; } .ta-slide-bars i:nth-child(2) { height: 55%; } .ta-slide-bars i:nth-child(3) { height: 45%; } .ta-slide-bars i:nth-child(4) { height: 75%; } .ta-slide-bars i:nth-child(5) { height: 100%; background: linear-gradient(180deg, #67e8f9, #0ea5e9); }
+.ta-slide-frame small { position: absolute; right: 2.81cqi; bottom: 2.11cqi; color: rgba(255, 255, 255, .4); font-size: 2.39cqi; font-weight: 700; }
+
+/* ── Business brief ── */
+.ta-brief { color: #0f172a; background: linear-gradient(150deg, #eef4fb, #dbe7f6); }
+.ta-brief-page { width: 74%; height: 108%; margin-top: 18cqh; padding: 6cqh 7cqh; }
+.ta-brief-page .ta-kicker { color: #1d4ed8; font-size: 3.6cqh; }
+.ta-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.5cqh; margin: 4cqh 0; }
+.ta-kpis i { height: 13cqh; border-radius: 1.5cqh; background: #eff6ff; border: .4cqh solid #dbeafe; }
+.ta-kpis i:first-child { background: linear-gradient(135deg, #1d4ed8, #0ea5e9); border: 0; }
+.ta-brief-chart { display: block; width: 100%; height: 18cqh; margin-bottom: 4cqh; }
+.ta-brief-chart .ta-area { fill: rgba(37, 99, 235, .12); }
+.ta-brief-chart .ta-line { fill: none; stroke: #2563eb; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+
+/* ── HR: hiring announcement ── */
+.ta-hiring { background: radial-gradient(circle at 85% 20%, #38bdf8, transparent 50%), linear-gradient(135deg, #1d4ed8, #0ea5e9); }
+.ta-hiring-card { width: 80%; padding: 6cqh 7cqh; border-radius: 3cqh; color: #0f172a; background: #fff; box-shadow: 0 3cqh 9cqh rgba(15, 23, 42, .25); }
+.ta-hiring-card .ta-kicker { color: #0284c7; font-size: 3.6cqh; }
+.ta-hiring-card strong { display: block; margin: 2cqh 0 4cqh; font-size: 13cqh; font-weight: 900; line-height: .9; letter-spacing: -.04em; }
+.ta-faces { display: flex; margin-bottom: 4cqh; }
+.ta-faces i { width: 11cqh; height: 11cqh; margin-right: -2.5cqh; border: 1cqh solid #fff; border-radius: 50%; }
+.ta-faces i:nth-child(1) { background: linear-gradient(135deg, #fda4af, #e11d48); } .ta-faces i:nth-child(2) { background: linear-gradient(135deg, #fde68a, #d97706); } .ta-faces i:nth-child(3) { background: linear-gradient(135deg, #a7f3d0, #059669); } .ta-faces i:nth-child(4) { background: linear-gradient(135deg, #c4b5fd, #7c3aed); }
+.ta-hiring-card .ta-tags span { color: #075985; background: #e0f2fe; }
+
+/* ── Job description ── */
+.ta-jobdesc { --a: #4f46e5; color: #1e1b4b; background: linear-gradient(150deg, #eef2ff, #e0e7ff); }
+.ta-jd-page { width: 70%; height: 108%; margin-top: 18cqh; padding: 7cqh; }
+.ta-jd-title { display: block; margin-bottom: 3cqh; font-size: 7cqh; font-weight: 800; letter-spacing: -.02em; }
+.ta-jd-page .ta-tags span { color: #4338ca; background: #eef2ff; }
+.ta-bullets i { position: relative; margin-left: 3cqh; }
+.ta-bullets i::before { position: absolute; left: -3cqh; top: 0; width: 1.7cqh; height: 1.7cqh; border-radius: 50%; background: var(--a); content: ""; }
+
+/* ── Interview scorecard ── */
+.ta-scorecard { background: linear-gradient(150deg, #ccfbf1, #99f6e4); }
+.ta-score-card { width: 80%; padding: 5cqh 6cqh; border-radius: 3cqh; color: #134e4a; background: #fff; box-shadow: 0 3cqh 8cqh rgba(19, 78, 74, .18); }
+.ta-score-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 3cqh; }
+.ta-score-head b { font-size: 5cqh; }
+.ta-score-total { padding: 1cqh 3cqh; border-radius: 99px; color: #fff; background: #0f766e; font-size: 4.4cqh; font-weight: 800; }
+.ta-score-row { display: flex; align-items: center; justify-content: space-between; padding: 2.6cqh 0; border-top: .4cqh solid #e2e8f0; }
+.ta-score-label { width: 34%; height: 2cqh; border-radius: 99px; background: currentColor; opacity: .18; }
+.ta-score-row span { display: flex; gap: 1cqh; }
+.ta-score-row svg { width: 5cqh; height: 5cqh; color: #cbd5e1; fill: #e2e8f0; stroke-width: 1.5; }
+.ta-score-row svg.on { color: #f59e0b; fill: #fbbf24; }
+
+/* ── Graphic design: bold geometric composition ── */
+.ta-graphic { place-items: end start; padding: 7cqh 8cqh; color: #fafafa; background: #111111; }
+.ta-g-circle { position: absolute; right: -6cqh; top: -14cqh; width: 70cqh; height: 70cqh; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fb923c, #ea580c 60%, #9a3412); }
+.ta-g-square { position: absolute; right: 34cqh; bottom: 10cqh; width: 26cqh; height: 26cqh; background: #3b82f6; transform: rotate(18deg); mix-blend-mode: screen; }
+.ta-g-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(255, 255, 255, .06) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .06) 1px, transparent 1px); background-size: 12cqh 12cqh; }
+.ta-graphic strong { position: relative; z-index: 1; font-size: 17cqh; font-weight: 900; line-height: .85; letter-spacing: -.05em; }
+.ta-graphic small { position: relative; z-index: 1; margin-top: 3cqh; color: rgba(250, 250, 250, .6); font-size: 3.6cqh; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+
+/* ── Certificate: landscape, gold border and seal ── */
+.ta-certificate { background: radial-gradient(circle at 50% 0, #1e3a8a, #0f172a 75%); }
+.ta-cert { position: relative; display: grid; justify-items: center; align-content: center; width: min(88cqw, 110.3cqh); aspect-ratio: 1.414; container-type: inline-size; padding: 6cqh 10cqh; color: #3f2d0c; background: #fffbeb; outline: .8cqh solid #fffbeb; border: .7cqh double #b8860b; box-shadow: inset 0 0 0 2cqh #fffbeb, inset 0 0 0 2.4cqh #d4a017, 0 3cqh 9cqh rgba(0, 0, 0, .4); text-align: center; }
+.ta-cert-title { font-size: 5.44cqi; font-weight: 800; letter-spacing: .32em; color: #78350f; }
+.ta-cert em { margin: 0.91cqi 0 3.63cqi; font-size: 4.53cqi; color: #b45309; }
+.ta-cert b { font-size: 6.8cqi; font-weight: 400; font-style: italic; }
+.ta-cert .ta-lines { width: 50%; margin-top: 2.72cqi; justify-items: center; }
+.ta-seal { position: absolute; right: 6.35cqi; bottom: 4.53cqi; width: 12.69cqi; }
+.ta-seal circle { fill: #d4a017; }
+.ta-seal .ta-seal-inner { fill: none; stroke: #fde68a; stroke-width: 1.4; stroke-dasharray: 2 2; }
+.ta-ribbon { fill: #b91c1c; }
+
+/* ── Portfolio: gallery grid ── */
+.ta-portfolio { background: linear-gradient(150deg, #f5f5f4, #e7e5e4); }
+.ta-pf-card { width: 86%; padding: 5cqh; border-radius: 3cqh; color: #1c1917; background: #fff; box-shadow: 0 3cqh 8cqh rgba(28, 25, 23, .14); }
+.ta-pf-nav { display: flex; align-items: center; justify-content: space-between; gap: 6cqh; margin-bottom: 4cqh; }
+.ta-pf-nav b { flex: none; font-size: 5.4cqh; font-weight: 800; letter-spacing: -.02em; }
+.ta-pf-nav .ta-lines { display: flex; justify-content: end; gap: 2cqh; }
+.ta-pf-nav .ta-lines i { width: 8cqh; }
+.ta-pf-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; grid-template-rows: 22cqh 22cqh; gap: 2cqh; }
+/* Photos on Unsplash (Unsplash License: free commercial use, no attribution required): portrait by Emma Dau (-0EUg2hCPOA), steps by Viktor Forgacs (WZT4YzbXiMk), bottle by Parth Shah (940wS2deo9k), surfaces by Jonas Gerlach (tuekBuIbfPk), chairs by Pascal Bullan (YS9-cEQh4bs). */
+.ta-pf-grid i { border-radius: 1.5cqh; }
+.ta-pf-grid i:nth-child(1) { grid-row: span 2; background: url("/templates/portfolio-portrait.jpg") center 25% / cover, #d6d3d1; }
+.ta-pf-grid i:nth-child(2) { background: url("/templates/portfolio-steps.jpg") center / cover, #d6d3d1; }
+.ta-pf-grid i:nth-child(3) { background: url("/templates/portfolio-bottle.jpg") center / cover, #d6d3d1; }
+.ta-pf-grid i:nth-child(4) { background: url("/templates/portfolio-surfaces.jpg") center / cover, #d6d3d1; }
+.ta-pf-grid i:nth-child(5) { background: url("/templates/portfolio-chairs.jpg") center / cover, #d6d3d1; }
+
+/* hover: gentle lift of the main object */
+.ta-scene > * { transition: transform .25s ease; }
+.studio-template-thumb:hover .ta-scene > :is(.ta-post, .ta-li-card, .ta-yt-frame, .ta-slide-frame, .ta-hiring-card, .ta-score-card, .ta-cert, .ta-pf-card, .ta-letter-page, .ta-brief-page, .ta-jd-page) { transform: translateY(-1.5cqh); }
+.studio-template-thumb:hover .ta-scene > .ta-cv { transform: rotate(-3deg) translateY(-1.5cqh); }
+@media (prefers-reduced-motion: reduce) { .ta-scene > * { transition: none; } }
