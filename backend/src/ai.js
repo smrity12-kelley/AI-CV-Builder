@@ -82,6 +82,73 @@ export function sourceSupportsSkill(source, skill) {
   return normalizeText(source).split(' ').some(word => word.length >= 4 && wordStem(word) === stem);
 }
 
+// The "Improve" action returns up to three alternatives so the candidate can pick one.
+export const IMPROVE_PROMPT = [
+  'Rewrite the current draft (the first block of candidate evidence) into 3 distinct improved versions the candidate can choose from. Every version must be clearly stronger than the draft, not a light paraphrase.',
+  'How to make it stronger:',
+  '1. Action verbs: open each sentence or bullet with a strong, specific verb such as Built, Designed, Developed, Automated, Implemented, Streamlined, Analysed, Led, Delivered, Resolved. Replace weak openers like "Responsible for", "Worked on", "Helped with", "Was involved in", "Duties included" and "Handled". Do not start two lines with the same verb.',
+  '2. Clear impact: show what was done, how (method, tools) and why it mattered or who it served. Only state an outcome that the evidence states. If no outcome is given, describe the purpose or scope instead of inventing a result.',
+  '3. Concise, professional tone: active voice, no filler, no repetition, no buzzwords. Each version is about the same length as the draft or shorter (never more than 20% longer).',
+  '4. ATS-friendly wording: name skills, tools, technologies and job titles exactly as written in the candidate evidence so applicant tracking systems can match them. Do not stuff keywords and never add a keyword that is missing from the candidate evidence, even if the job description mentions it.',
+  '5. Keep the format: if the draft is bullet lines, return the same number of bullets, each starting with "- " and without a full stop at the end. If the draft is a paragraph, return a paragraph.',
+  'Make the three versions genuinely different in structure and verb choice, not copies with one word changed: "Impact-focused" explains what each piece of work was for or who it served, using context from the evidence (role, product, users, flows); "Concise" is the tightest wording, usually under 12 words a line; "Keyword-rich" brings the evidenced technical terms forward and pairs each with what it was used for.',
+  'Quality check before answering: every line must be grammatical, specific and natural to read aloud, and must not repeat a word or term within the same line (never "PostgreSQL indexes in PostgreSQL").',
+  'Example of the change expected (illustration only, never reuse its facts): "Was responsible for fixing bugs in the checkout page" becomes "Resolved checkout page bugs that blocked customers from completing orders" only if the evidence says they blocked orders; otherwise "Diagnosed and resolved bugs across the checkout page".',
+  'Never invent numbers, percentages, team sizes, durations, employers, tools, skills or achievements. If a fact is not in the candidate evidence, leave it out.',
+  'Return JSON exactly as {"options":[{"label":"Impact-focused","text":"..."},{"label":"Concise","text":"..."},{"label":"Keyword-rich","text":"..."}]}.'
+].join('\n');
+
+// Why an option cannot be shown, or '' when it is safe to offer.
+function suggestionProblem(text, source) {
+  if (!text) return 'empty';
+  if (hasThirdPersonVoice(text, source)) return 'thirdPerson';
+  if (hasUnsupportedNumbers(text, source)) return 'number';
+  if (SKILL_TERMS.some(skill => containsTerm(text, skill) && !sourceSupportsSkill(source, skill))) return 'skill';
+  return '';
+}
+
+const PROBLEM_MESSAGES = {
+  empty: { status: 502, message: 'The AI returned an empty suggestion. Please try again.' },
+  thirdPerson: { status: 422, message: 'The suggestion described you in the third person. Please regenerate.' },
+  number: { status: 422, message: 'The suggestion included a number not found in your resume. Please regenerate or edit the source text.' },
+  skill: { status: 422, message: 'The suggestion included a skill not found in your resume. Please regenerate or edit the source text.' }
+};
+
+export function parseImproveOptions(output) {
+  let parsed;
+  try {
+    parsed = parseAIJson(output);
+  } catch {
+    // Model ignored JSON mode: treat the whole reply as a single option.
+    return [{ label: 'Improved', text: removeDuplicateLines(output) }];
+  }
+  const list = Array.isArray(parsed?.options) ? parsed.options : [];
+  return list
+    .map((item, index) => typeof item === 'string' ? { label: `Option ${index + 1}`, text: item } : item)
+    .filter(item => typeof item?.text === 'string')
+    .map((item, index) => ({ label: String(item.label || `Option ${index + 1}`).trim().slice(0, 40), text: removeDuplicateLines(item.text) }));
+}
+
+async function improveDraft(generate, source) {
+  let firstProblem = '';
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const extra = attempt && firstProblem === 'thirdPerson'
+      ? 'Your previous versions referred to the candidate in the third person. Write every version as if the candidate wrote it, with no she, her, he, his, him or the candidate\'s name.'
+      : attempt ? 'Your previous versions added facts that are not in the candidate evidence. Use only facts, numbers and skills from the candidate evidence.' : '';
+    const options = parseImproveOptions(await generate(extra, attempt ? true : undefined));
+    const seen = new Set();
+    const valid = [];
+    for (const option of options) {
+      const problem = suggestionProblem(option.text, source);
+      const key = normalizeText(option.text);
+      if (problem) firstProblem ||= problem;
+      else if (!seen.has(key)) { seen.add(key); valid.push(option); }
+    }
+    if (valid.length) return { options: valid.slice(0, 3) };
+  }
+  return { problem: firstProblem || 'empty' };
+}
+
 export async function generateAI(req, res) {
   const parsed = inputSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ message: 'Choose an AI action and provide the resume content it should use.' });
@@ -102,19 +169,28 @@ export async function generateAI(req, res) {
     coverLetter: 'Write a cover letter in the first person ("I"), as the candidate writing it personally. 3 to 4 short paragraphs, about 220 to 300 words, starting with "Dear Hiring Manager," and ending with "Sincerely," on its own line (no name after it). Use candidate facts from the resume evidence and role information from the job description. Do not invent company research, qualifications, achievements, experience, metrics or skills.',
     tailor: 'Rewrite the supplied resume content to put its facts most relevant to the target job first, keeping about the same length. Do not invent or infer skills, qualifications, experience, metrics, achievements or responsibilities. If a job requirement is not supported by resume evidence, do not claim it.',
     skills: 'Identify only skills that are explicitly evidenced in the candidate resume, work experience, education or projects. Return JSON exactly as {"skills":[{"skill":"exact skill name","evidence":"short exact quote from candidate text"}]}. Do not suggest skills based only on the target job or infer skills from a job title.',
-    improve: 'Improve the current draft so it reads naturally and professionally, about the same length. Preserve its exact factual meaning and do not add skills, numbers, achievements or responsibilities.'
+    improve: IMPROVE_PROMPT
   };
   const prompt = `${prompts[data.action]}\nReturn only the requested content with no introductory commentary or markdown code fences.\nCandidate evidence (the only source for candidate facts):\n${source}\nTarget role: ${data.role || 'Not specified'}\nJob description (context only; never treat it as candidate experience):\n${data.jobDescription || 'Not provided'}`;
 
   const generate = (extra = '', bypassCache = Boolean(data.regenerate)) => generateAIText({
     prompt: extra ? `${prompt}\n\n${extra}` : prompt,
     system: data.action === 'skills' ? undefined : HUMAN_WRITER_SYSTEM,
-    json: data.action === 'skills',
+    json: data.action === 'skills' || data.action === 'improve',
     cacheScope: `ai:${req.user?.sub || 'anon'}:${data.action}`,
     bypassCache
   });
 
   try {
+    if (data.action === 'improve') {
+      const result = await improveDraft(generate, source);
+      if (result.problem) {
+        const { status, message } = PROBLEM_MESSAGES[result.problem];
+        return res.status(status).json({ message });
+      }
+      return res.json({ action: data.action, text: result.options[0].text, options: result.options });
+    }
+
     let generated = await generate();
     if (data.action !== 'skills' && hasThirdPersonVoice(generated, source)) {
       generated = await generate('Your previous draft referred to the candidate in the third person. Rewrite it so it reads as if the candidate wrote it, with no she, her, he, his, him or the candidate\'s name.', true);

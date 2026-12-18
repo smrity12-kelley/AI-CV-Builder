@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Check, CircleHelp, FileText, LoaderCircle, Rotat
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { blankCV } from '../data';
+import './FormControls.css';
 
 const ACTIONS = [
   ['summary', 'Professional summary'],
@@ -105,6 +106,7 @@ export default function AIWritingAssistant() {
   const [jobDescription, setJobDescription] = useState('');
   const [draft, setDraft] = useState('');
   const [draftSkills, setDraftSkills] = useState([]);
+  const [improveOptions, setImproveOptions] = useState([]);
   const [pendingText, setPendingText] = useState(null);
   const [pendingMode, setPendingMode] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -144,7 +146,7 @@ export default function AIWritingAssistant() {
       seedText.current = '';
       setSourceText(initialSeed || targetText(content, target, firstExperienceId, firstProjectId));
       setDraft('');
-      setDraftSkills([]);
+      setDraftSkills([]); setImproveOptions([]);
       setPendingText(null);
       setPendingMode(null);
       setMessage('');
@@ -173,7 +175,7 @@ export default function AIWritingAssistant() {
     setTarget(nextTarget);
     setSourceText(targetText(cv, nextTarget, experienceId, projectId));
     setDraft('');
-    setDraftSkills([]);
+    setDraftSkills([]); setImproveOptions([]);
     setPendingText(null);
     setPendingMode(null);
     setMessage('');
@@ -183,7 +185,7 @@ export default function AIWritingAssistant() {
     setTarget(nextTarget);
     setSourceText(targetText(cv, nextTarget, experienceId, projectId));
     setDraft('');
-    setDraftSkills([]);
+    setDraftSkills([]); setImproveOptions([]);
     setPendingText(null);
     setPendingMode(null);
     setMessage('');
@@ -211,9 +213,12 @@ export default function AIWritingAssistant() {
       });
       setDraft(result.text);
       setDraftSkills(result.skills || []);
+      setImproveOptions(Array.isArray(result.options) && result.options.length > 1 ? result.options : []);
       setPendingText(null);
       setPendingMode(null);
-      setMessage('Suggestion ready. Edit it, then choose Replace or Append to stage it for review.');
+      setMessage(result.options?.length > 1
+        ? `${result.options.length} improved versions ready. Pick the one you like, edit it, then choose Replace or Append.`
+        : 'Suggestion ready. Edit it, then choose Replace or Append to stage it for review.');
     } catch (e) {
       setError(e.message);
     } finally {
@@ -247,7 +252,7 @@ export default function AIWritingAssistant() {
 
   function rejectSuggestion() {
     setDraft('');
-    setDraftSkills([]);
+    setDraftSkills([]); setImproveOptions([]);
     setPendingText(null);
     setPendingMode(null);
     setError('');
@@ -316,8 +321,8 @@ export default function AIWritingAssistant() {
           <label className="field"><span>AI action</span><select value={action} onChange={e => chooseAction(e.target.value)}>{ACTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
           <label className="field"><span>Target section</span><select value={target} onChange={e => chooseTarget(e.target.value)}><option value="summary">Professional summary</option><option value="experience">Work experience bullets</option><option value="project">Project description</option><option value="skills">Skills</option><option value="coverLetter">Cover letter</option></select></label>
         </div>
-        {target === 'experience' && <label className="field"><span>Experience entry</span><select value={experienceId} onChange={e => { setExperienceId(e.target.value); setSourceText(targetText(cv, target, e.target.value, projectId)); setDraft(''); setDraftSkills([]); setPendingText(null); setPendingMode(null); setMessage(''); }}><option value="">Choose an experience</option>{cv.experience.map((item, index) => <option value={item.id} key={item.id}>{item.role || `Experience ${index + 1}`}{item.company ? ` · ${item.company}` : ''}</option>)}</select></label>}
-        {target === 'project' && <label className="field"><span>Project</span><select value={projectId} onChange={e => { setProjectId(e.target.value); setSourceText(targetText(cv, target, experienceId, e.target.value)); setDraft(''); setDraftSkills([]); setPendingText(null); setPendingMode(null); setMessage(''); }}><option value="">Choose a project</option>{cv.projects.map((item, index) => <option value={item.id} key={item.id}>{item.name || `Project ${index + 1}`}</option>)}</select></label>}
+        {target === 'experience' && <label className="field"><span>Experience entry</span><select value={experienceId} onChange={e => { setExperienceId(e.target.value); setSourceText(targetText(cv, target, e.target.value, projectId)); setDraft(''); setDraftSkills([]); setImproveOptions([]); setPendingText(null); setPendingMode(null); setMessage(''); }}><option value="">Choose an experience</option>{cv.experience.map((item, index) => <option value={item.id} key={item.id}>{item.role || `Experience ${index + 1}`}{item.company ? ` · ${item.company}` : ''}</option>)}</select></label>}
+        {target === 'project' && <label className="field"><span>Project</span><select value={projectId} onChange={e => { setProjectId(e.target.value); setSourceText(targetText(cv, target, experienceId, e.target.value)); setDraft(''); setDraftSkills([]); setImproveOptions([]); setPendingText(null); setPendingMode(null); setMessage(''); }}><option value="">Choose a project</option>{cv.projects.map((item, index) => <option value={item.id} key={item.id}>{item.name || `Project ${index + 1}`}</option>)}</select></label>}
         <label className="field"><span>{target === 'skills' ? 'Current CV evidence' : 'Source content'}</span><textarea rows="7" value={sourceText} onChange={e => setSourceText(e.target.value)} placeholder="Select or enter truthful resume content for the assistant to work with."/><small className="field-hint">Only the resume and experience evidence is treated as candidate fact.</small></label>
         {jobRequired && <label className="field"><span>Job description</span><textarea rows="6" value={jobDescription} onChange={e => setJobDescription(e.target.value)} placeholder="Paste the role description. It is context only, not evidence about you."/></label>}
         <div className="ai-writer-actions">
@@ -330,6 +335,12 @@ export default function AIWritingAssistant() {
       <section className="ai-writer-review">
         <div className="ai-writer-section-title"><span>02</span><div><h2>Review suggestion</h2><p>Your existing CV is not changed by generation.</p></div></div>
         {draftSkills.length > 0 && <div className="ai-skill-evidence">{draftSkills.map(item => <p key={`${item.skill}-${item.evidence}`}><strong>{item.skill}</strong><span>Evidence: {item.evidence}</span></p>)}</div>}
+        {improveOptions.length > 0 && <div className="ai-improve-options" role="radiogroup" aria-label="Improved versions">
+          {improveOptions.map(option => <button type="button" role="radio" aria-checked={draft === option.text} key={option.label + option.text} className={`ai-improve-option ${draft === option.text ? 'selected' : ''}`} onClick={() => { setDraft(option.text); setPendingText(null); setPendingMode(null); }}>
+            <span className="ai-improve-label">{draft === option.text && <Check size={13}/>}{option.label}</span>
+            <span className="ai-improve-text">{option.text}</span>
+          </button>)}
+        </div>}
         <label className="field"><span>Editable AI draft</span><textarea className="ai-draft" rows="12" value={draft} onChange={e => { setDraft(e.target.value); setPendingText(null); setPendingMode(null); }} placeholder="Generate a suggestion to review and edit it here."/></label>
         <div className="ai-writer-stage-actions">
           <button type="button" className="secondary-btn" onClick={stageReplace} disabled={!draft.trim() || (action === 'skills' && draftSkills.length === 0)}>Replace</button>

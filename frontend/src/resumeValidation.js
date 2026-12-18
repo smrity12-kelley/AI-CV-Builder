@@ -38,7 +38,8 @@ export function validateResumeContent(content = {}) {
     ['email', 'Enter your email address.'],
     ['phone', 'Enter your phone number.'],
     ['country', 'Select your country.'],
-    ['city', 'Enter your city.']
+    ['city', 'Enter your city.'],
+    ['linkedin', 'Enter your LinkedIn profile URL.']
   ];
   required.forEach(([key, message]) => {
     if (!String(personal[key] || '').trim()) add(`personal.${key}`, message);

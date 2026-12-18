@@ -1,0 +1,104 @@
+/* Autocomplete, month picker, file-name dialog and AI option cards. Uses easyjob brand tokens only. */
+
+/* ── Autocomplete ───────────────────────────────────────────────── */
+.ej-combobox { position: relative; width: 100%; }
+.ej-combobox-list {
+  position: absolute; z-index: 30; top: calc(100% + 6px); left: 0; right: 0;
+  margin: 0; padding: var(--ej-s-1); list-style: none;
+  max-height: min(288px, 45vh); overflow-y: auto; overscroll-behavior: contain;
+  background: var(--ej-surface); border: 1px solid var(--ej-line); border-radius: var(--ej-r-md); box-shadow: var(--ej-e-3);
+}
+.ej-combobox-list li {
+  display: block; padding: 10px var(--ej-s-3);
+  border-radius: var(--ej-r-sm); cursor: pointer; color: var(--ej-text); font-size: var(--ej-fs-sm); line-height: var(--ej-lh-tight);
+}
+.ej-combobox-list li.active { background: var(--ej-primary-soft); color: var(--ej-primary-dark); }
+.ej-combobox-list li mark { background: none; color: inherit; font-weight: var(--ej-fw-bold); }
+.ej-combobox-list li.custom { color: var(--ej-text-2); border-top: 1px solid var(--ej-line); margin-top: 2px; }
+.ej-combobox-list li.custom strong { margin: 0 2px; color: var(--ej-text); }
+
+/* ── Month picker ───────────────────────────────────────────────── */
+.ej-month-picker { position: relative; width: 100%; }
+.ej-month-trigger {
+  display: flex; align-items: center; gap: var(--ej-s-2); width: 100%; min-height: 42px; box-sizing: border-box;
+  padding: var(--ej-s-2) 36px var(--ej-s-2) var(--ej-s-3);
+  border: 1px solid var(--ej-line-strong); border-radius: var(--ej-r-md); background: var(--ej-surface);
+  color: var(--ej-text); font: inherit; font-size: var(--ej-fs-base); text-align: left; cursor: pointer;
+  transition: border-color .15s, box-shadow .15s;
+}
+.ej-month-trigger svg { color: var(--ej-primary); flex: none; }
+.ej-month-trigger.empty span { color: var(--ej-muted); }
+.ej-month-trigger:hover:not(:disabled) { border-color: var(--ej-primary); }
+.ej-month-trigger:focus-visible, .ej-month-picker.open .ej-month-trigger { border-color: var(--ej-primary); box-shadow: var(--ej-ring); outline: none; }
+.ej-month-trigger.invalid { border-color: var(--ej-danger); }
+.ej-month-trigger:disabled { background: var(--ej-surface-2); color: var(--ej-muted); cursor: not-allowed; }
+.ej-month-trigger:disabled svg { color: var(--ej-muted); }
+.ej-month-clear {
+  position: absolute; top: 50%; right: 8px; transform: translateY(-50%);
+  display: grid; place-items: center; width: 26px; height: 26px; padding: 0;
+  border: 0; border-radius: var(--ej-r-pill); background: transparent; color: var(--ej-muted); cursor: pointer;
+}
+.ej-month-clear:hover, .ej-month-clear:focus-visible { background: var(--ej-surface-2); color: var(--ej-text); outline: none; }
+.ej-month-popover {
+  position: absolute; z-index: 40; top: calc(100% + 6px); left: 0;
+  width: min(292px, calc(100vw - 32px)); box-sizing: border-box; padding: var(--ej-s-3);
+  background: var(--ej-surface); border: 1px solid var(--ej-line); border-radius: var(--ej-r-lg); box-shadow: var(--ej-e-3);
+  animation: ej-pop .14s ease-out;
+}
+@keyframes ej-pop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.ej-month-head { display: flex; align-items: center; justify-content: space-between; gap: var(--ej-s-2); margin-bottom: var(--ej-s-3); }
+.ej-month-nav, .ej-month-year {
+  border: 0; background: transparent; color: var(--ej-text); font: inherit; cursor: pointer; border-radius: var(--ej-r-pill);
+}
+.ej-month-nav { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; }
+.ej-month-nav:hover:not(:disabled), .ej-month-year:hover { background: var(--ej-surface-2); }
+.ej-month-nav:disabled { color: var(--ej-line-strong); cursor: default; }
+.ej-month-year { padding: 6px 14px; font-size: var(--ej-fs-base); font-weight: var(--ej-fw-bold); }
+.ej-month-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ej-month-grid button {
+  min-height: 40px; border: 1px solid transparent; border-radius: var(--ej-r-pill);
+  background: var(--ej-surface-2); color: var(--ej-text-2); font: inherit; font-size: var(--ej-fs-sm); font-weight: var(--ej-fw-med); cursor: pointer;
+}
+.ej-month-grid button:hover:not(:disabled) { background: var(--ej-primary-soft); color: var(--ej-primary-dark); }
+.ej-month-grid button.current { border-color: var(--ej-primary); }
+.ej-month-grid button.selected { background: var(--ej-primary); color: #fff; }
+.ej-month-grid button:disabled { opacity: .4; cursor: default; }
+.ej-month-nav:focus-visible, .ej-month-year:focus-visible, .ej-month-grid button:focus-visible, .ej-month-foot button:focus-visible { outline: none; box-shadow: var(--ej-ring); }
+.ej-month-foot { display: flex; justify-content: space-between; margin-top: var(--ej-s-3); padding-top: var(--ej-s-2); border-top: 1px solid var(--ej-line); }
+.ej-month-foot button { border: 0; background: transparent; padding: 6px 8px; border-radius: var(--ej-r-sm); color: var(--ej-primary); font: inherit; font-size: var(--ej-fs-sm); font-weight: var(--ej-fw-med); cursor: pointer; }
+.ej-month-foot button:hover { background: var(--ej-primary-soft); }
+
+/* A field that wraps a picker instead of a native input. */
+.field.field-group > span { cursor: default; }
+.field-check { flex-direction: row; align-items: center; gap: var(--ej-s-2); align-self: end; min-height: 42px; }
+.field-check > span { order: 2; }
+
+/* ── File-name dialog ───────────────────────────────────────────── */
+.ej-filename-modal { width: min(100%, 460px); }
+.ej-filename-input { position: relative; display: flex; align-items: center; }
+.ej-filename-input input { padding-right: 52px !important; }
+.ej-filename-input em { position: absolute; right: 14px; color: var(--ej-muted); font-style: normal; font-size: var(--ej-fs-sm); pointer-events: none; }
+.ej-filename-actions { display: flex; justify-content: flex-end; gap: var(--ej-s-2); margin-top: var(--ej-s-2); }
+
+/* ── AI Writing Studio: improved versions ───────────────────────── */
+.ai-improve-options { display: grid; gap: var(--ej-s-2); margin-bottom: var(--ej-s-4); }
+.ai-improve-option {
+  display: grid; gap: 4px; padding: var(--ej-s-3); text-align: left; cursor: pointer;
+  background: var(--ej-surface); border: 1px solid var(--ej-line); border-radius: var(--ej-r-md); font: inherit; color: var(--ej-text);
+  transition: border-color .15s, background .15s;
+}
+.ai-improve-option:hover { border-color: var(--ej-primary); }
+.ai-improve-option.selected { border-color: var(--ej-primary); background: var(--ej-primary-soft); }
+.ai-improve-option:focus-visible { outline: none; box-shadow: var(--ej-ring); }
+.ai-improve-label { display: inline-flex; align-items: center; gap: 4px; font-size: var(--ej-fs-xs); font-weight: var(--ej-fw-bold); color: var(--ej-primary-dark); text-transform: uppercase; letter-spacing: .04em; }
+.ai-improve-text { font-size: var(--ej-fs-sm); line-height: var(--ej-lh-base); color: var(--ej-text-2); white-space: pre-wrap; }
+
+@media (max-width: 560px) {
+  .ej-combobox-list li { padding-top: 13px; padding-bottom: 13px; }
+  .ej-month-grid button { min-height: 44px; }
+  .ej-filename-actions { flex-direction: column-reverse; }
+  .ej-filename-actions button { justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) { .ej-month-popover { animation: none; } }
+
+.inline-hint { margin: 0 0 var(--ej-s-3); padding: var(--ej-s-2) var(--ej-s-3); border-radius: var(--ej-r-sm); background: var(--ej-info-soft); color: var(--ej-text-2); font-size: var(--ej-fs-xs); line-height: var(--ej-lh-base); }
